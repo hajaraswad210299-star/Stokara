@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon Button">
+<path d="M0 16C0 7.16344 7.16344 0 16 0V0C24.8366 0 32 7.16344 32 16V16C32 24.8366 24.8366 32 16 32V32C7.16344 32 0 24.8366 0 16V16Z" fill="white"/>
+<g id="Icon">
+<path id="Vector (Stroke)" d="M13.6746 10.9537C13.8843 10.774 14.1999 10.7983 14.3796 11.0079L18.3796 15.6746C18.5401 15.8618 18.5401 16.1382 18.3796 16.3254L14.3796 20.9921C14.1999 21.2017 13.8843 21.226 13.6746 21.0463C13.4649 20.8666 13.4407 20.5509 13.6204 20.3413L17.3415 16L13.6204 11.6587C13.4407 11.4491 13.4649 11.1334 13.6746 10.9537Z" fill-rule="evenodd" clip-rule="evenodd" fill="#1E2321"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="512" height="280" viewBox="0 0 512 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+<foreignObject x="-4" y="-4" width="520" height="288"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(2px);clip-path:url(#bgblur_0_0_166_clip_path);height:100%;width:100%"></div></foreignObject><path id="Rectangle 5" data-figma-bg-blur-radius="4" d="M512 0H0V280H512V0ZM148 83H364V191H148V83Z" fill-rule="evenodd" clip-rule="evenodd" fill="#121614" fill-opacity="0.16"/>
+<defs>
+<clipPath id="bgblur_0_0_166_clip_path" transform="translate(4 4)"><path fill-rule="evenodd" clip-rule="evenodd" d="M512 0H0V280H512V0ZM148 83H364V191H148V83Z"/>
+</clipPath></defs>
+</svg>
