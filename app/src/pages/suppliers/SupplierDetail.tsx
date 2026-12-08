@@ -504,7 +504,7 @@ export function SupplierDetail() {
                   </Button>
                 </div>
 
-                <div className="overflow-hidden rounded-3xl bg-surface p-2">
+                <div className="overflow-hidden rounded-3xl bg-surface px-6 py-4">
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[780px] border-collapse">
                       <thead>
@@ -636,7 +636,7 @@ export function SupplierDetail() {
                     </table>
                   </div>
 
-                  <div className="px-2 pt-2 pb-1">
+                  <div className="pt-3 pb-1">
                     <Pagination
                       page={prodPage}
                       totalPages={prodTotalPages}

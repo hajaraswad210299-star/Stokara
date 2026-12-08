@@ -18,6 +18,7 @@ type StatusFilter = (typeof statusFilters)[number]
 
 function ReorderButton({ product }: { product: Product }) {
   const { reordered, toggleReorder, showToast } = useStore()
+  const navigate = useNavigate()
   const done = reordered.has(product.id)
   return (
     <motion.button
@@ -29,7 +30,10 @@ function ReorderButton({ product }: { product: Product }) {
         if (!done)
           showToast({
             message: `${fmt(product.suggest)} × ${product.name} added to draft PO`,
-            action: { label: 'Undo', onClick: () => toggleReorder(product.id) },
+            action: {
+              label: 'Create PO →',
+              onClick: () => navigate(`/purchase-orders/new?product=${product.id}&qty=${product.suggest}`),
+            },
           })
       }}
       initial="rest"
@@ -64,30 +68,38 @@ const rowMotion = {
   exit: { opacity: 0, x: -12, transition: { duration: 0.18 } },
 }
 
-export function LowStockPanel({ onOpenProduct }: { onOpenProduct: (id: string) => void }) {
+export function LowStockPanel({
+  onOpenProduct,
+  warehouseFilter = 'All',
+}: {
+  onOpenProduct: (id: string) => void
+  warehouseFilter?: string
+}) {
   const { products } = useStore()
   const navigate = useNavigate()
   const [tab, setTab] = useState<Tab>('low')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('All statuses')
 
-  const activeProducts = useMemo(() => products.filter((p) => p.status === 'active'), [products])
+  const activeProducts = useMemo(
+    () => products.filter((p) => p.status === 'active' && (warehouseFilter === 'All' || p.warehouse === warehouseFilter)),
+    [products, warehouseFilter],
+  )
   const attention = activeProducts.filter((p) => statusOf(p) !== 'in').length
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const list = activeProducts.filter((p) => {
+    return activeProducts.filter((p) => {
       const matches = !q || `${p.name} ${p.sku} ${p.warehouse}`.toLowerCase().includes(q)
       const st = statusOf(p)
-      const okDefault = q || status !== 'All statuses' ? true : st !== 'in' || ['p1', 'p2', 'p3', 'p4', 'p5'].includes(p.id)
+      const okDefault = q || status !== 'All statuses' ? true : st !== 'in'
       const okStatus = status === 'All statuses' || statusMeta[st].label === status
       return matches && okDefault && okStatus
     })
-    return !q && status === 'All statuses' ? list.slice(0, 6) : list
   }, [activeProducts, query, status])
 
   return (
     <motion.section
-      className="flex min-w-px flex-1 flex-col gap-4 overflow-hidden rounded-3xl bg-surface p-4"
+      className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden rounded-3xl bg-surface px-6 py-4"
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
@@ -126,149 +138,155 @@ export function LowStockPanel({ onOpenProduct }: { onOpenProduct: (id: string) =
           className="flex flex-col"
         >
           {tab === 'low' && (
-            <>
-              <div className="flex">
-                <HeaderCell>Product</HeaderCell>
-                <HeaderCell w={176}>On hand</HeaderCell>
-                <HeaderCell w={80} right>
-                  ROP
-                </HeaderCell>
-                <HeaderCell w={152} filter>
-                  Status
-                </HeaderCell>
-                <HeaderCell w={88} right>
-                  Suggest
-                </HeaderCell>
-                <div className="h-12 w-36 shrink-0" />
+            <div className="w-full overflow-x-auto">
+              <div className="min-w-[740px]">
+                <div className="flex">
+                  <HeaderCell>Product</HeaderCell>
+                  <HeaderCell w={156}>On hand</HeaderCell>
+                  <HeaderCell w={72} right>
+                    ROP
+                  </HeaderCell>
+                  <HeaderCell w={140} filter>
+                    Status
+                  </HeaderCell>
+                  <HeaderCell w={80} right>
+                    Suggest
+                  </HeaderCell>
+                  <div className="h-12 w-32 shrink-0" />
+                </div>
+                <motion.div layout className="relative flex flex-col">
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {rows.map((p, i) => (
+                      <motion.div
+                        key={p.id}
+                        layout
+                        {...rowMotion}
+                        transition={{ ...springSoft, delay: i * 0.03 }}
+                        whileHover="hover"
+                        onClick={() => onOpenProduct(p.id)}
+                        className="group relative flex cursor-pointer border-b-2 border-line-subtle"
+                      >
+                        <span className="pointer-events-none absolute inset-x-0 inset-y-1 rounded-2xl bg-canvas opacity-0 transition-opacity duration-200 group-hover:opacity-60" />
+                        <Cell className="relative">
+                          <ProductCell name={p.name} meta={`${p.sku} · ${p.warehouse}`} />
+                        </Cell>
+                        <Cell w={156} className="relative">
+                          <StockBar p={p} />
+                        </Cell>
+                        <Cell w={72} right className="relative">
+                          <span className="t-md font-medium text-ink tabular">{fmt(p.rop)}</span>
+                        </Cell>
+                        <Cell w={140} className="relative">
+                          <StatusBadge size="md" status={statusOf(p)} />
+                        </Cell>
+                        <Cell w={80} right className="relative">
+                          <span className="t-md font-medium text-ink tabular">{fmt(p.suggest)}</span>
+                        </Cell>
+                        <div className="relative flex h-[72px] w-32 shrink-0 items-center justify-end pr-2">
+                          <ReorderButton product={p} />
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                  <AnimatePresence>
+                    {rows.length === 0 && (
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="flex h-[216px] flex-col items-center justify-center gap-2 text-center"
+                      >
+                        <span className="flex size-12 items-center justify-center rounded-full bg-canvas">
+                          <img src={icons.magnifier} alt="" className="size-5" />
+                        </span>
+                        <p className="t-md font-medium text-ink">No products match</p>
+                        <p className="t-sm text-ink-3">Try another name, SKU or warehouse.</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
               </div>
-              <motion.div layout className="relative flex flex-col">
-                <AnimatePresence initial={false} mode="popLayout">
-                  {rows.map((p, i) => (
-                    <motion.div
-                      key={p.id}
-                      layout
-                      {...rowMotion}
-                      transition={{ ...springSoft, delay: i * 0.03 }}
-                      whileHover="hover"
-                      onClick={() => onOpenProduct(p.id)}
-                      className="group relative flex cursor-pointer border-b-2 border-line-subtle"
-                    >
-                      <span className="pointer-events-none absolute inset-x-0 inset-y-1 rounded-2xl bg-canvas opacity-0 transition-opacity duration-200 group-hover:opacity-60" />
-                      <Cell className="relative">
-                        <ProductCell name={p.name} meta={`${p.sku} · ${p.warehouse}`} />
-                      </Cell>
-                      <Cell w={176} className="relative">
-                        <StockBar p={p} />
-                      </Cell>
-                      <Cell w={80} right className="relative">
-                        <span className="t-md font-medium text-ink tabular">{fmt(p.rop)}</span>
-                      </Cell>
-                      <Cell w={152} className="relative">
-                        <StatusBadge size="md" status={statusOf(p)} />
-                      </Cell>
-                      <Cell w={88} right className="relative">
-                        <span className="t-md font-medium text-ink tabular">{fmt(p.suggest)}</span>
-                      </Cell>
-                      <div className="relative flex h-[72px] w-36 shrink-0 items-center justify-end pr-2">
-                        <ReorderButton product={p} />
-                      </div>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-                <AnimatePresence>
-                  {rows.length === 0 && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="flex h-[216px] flex-col items-center justify-center gap-2 text-center"
-                    >
-                      <span className="flex size-12 items-center justify-center rounded-full bg-canvas">
-                        <img src={icons.magnifier} alt="" className="size-5" />
-                      </span>
-                      <p className="t-md font-medium text-ink">No products match</p>
-                      <p className="t-sm text-ink-3">Try another name, SKU or warehouse.</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            </>
+            </div>
           )}
 
           {tab === 'movements' && (
-            <>
-              <div className="flex">
-                <HeaderCell>Product</HeaderCell>
-                <HeaderCell w={180}>Type</HeaderCell>
-                <HeaderCell w={120} right>
-                  Qty
-                </HeaderCell>
-                <HeaderCell w={200}>When</HeaderCell>
+            <div className="w-full overflow-x-auto">
+              <div className="min-w-[680px]">
+                <div className="flex">
+                  <HeaderCell>Product</HeaderCell>
+                  <HeaderCell w={160}>Type</HeaderCell>
+                  <HeaderCell w={100} right>
+                    Qty
+                  </HeaderCell>
+                  <HeaderCell w={180}>When</HeaderCell>
+                </div>
+                {movements
+                  .filter((m) => !query || `${m.name} ${m.sku}`.toLowerCase().includes(query.toLowerCase()))
+                  .map((m, i) => (
+                    <motion.div key={m.id} {...rowMotion} transition={{ ...springSoft, delay: i * 0.04 }} whileHover="hover" className="flex border-b-2 border-line-subtle">
+                      <Cell>
+                        <ProductCell name={m.name} meta={m.sku} />
+                      </Cell>
+                      <Cell w={160}>
+                        <span className="rounded-full bg-canvas px-3 py-1.5 t-sm font-medium text-ink-2">{m.type}</span>
+                      </Cell>
+                      <Cell w={100} right>
+                        <span className={`t-md font-medium tabular ${m.qty > 0 ? 'text-ok-text' : 'text-ink-2'}`}>{fmtSigned(m.qty)}</span>
+                      </Cell>
+                      <Cell w={180}>
+                        <span className="t-md text-ink-3">{m.when}</span>
+                      </Cell>
+                    </motion.div>
+                  ))}
               </div>
-              {movements
-                .filter((m) => !query || `${m.name} ${m.sku}`.toLowerCase().includes(query.toLowerCase()))
-                .map((m, i) => (
-                  <motion.div key={m.id} {...rowMotion} transition={{ ...springSoft, delay: i * 0.04 }} whileHover="hover" className="flex border-b-2 border-line-subtle">
-                    <Cell>
-                      <ProductCell name={m.name} meta={m.sku} />
-                    </Cell>
-                    <Cell w={180}>
-                      <span className="rounded-full bg-canvas px-3 py-1.5 t-sm font-medium text-ink-2">{m.type}</span>
-                    </Cell>
-                    <Cell w={120} right>
-                      <span className={`t-md font-medium tabular ${m.qty > 0 ? 'text-ok-text' : 'text-ink-2'}`}>{fmtSigned(m.qty)}</span>
-                    </Cell>
-                    <Cell w={200}>
-                      <span className="t-md text-ink-3">{m.when}</span>
-                    </Cell>
-                  </motion.div>
-                ))}
-            </>
+            </div>
           )}
 
           {tab === 'pos' && (
-            <>
-              <div className="flex">
-                <HeaderCell>Purchase order</HeaderCell>
-                <HeaderCell w={120} right>
-                  Items
-                </HeaderCell>
-                <HeaderCell w={160} right>
-                  Total
-                </HeaderCell>
-                <HeaderCell w={120}>ETA</HeaderCell>
-                <div className="h-12 w-36 shrink-0" />
+            <div className="w-full overflow-x-auto">
+              <div className="min-w-[700px]">
+                <div className="flex">
+                  <HeaderCell>Purchase order</HeaderCell>
+                  <HeaderCell w={100} right>
+                    Items
+                  </HeaderCell>
+                  <HeaderCell w={140} right>
+                    Total
+                  </HeaderCell>
+                  <HeaderCell w={100}>ETA</HeaderCell>
+                  <div className="h-12 w-32 shrink-0" />
+                </div>
+                {pendingPOs.map((po, i) => (
+                  <motion.div key={po.id} {...rowMotion} transition={{ ...springSoft, delay: i * 0.04 }} whileHover="hover" className="flex border-b-2 border-line-subtle">
+                    <Cell>
+                      <ProductCell name={po.supplier} meta={po.id} />
+                    </Cell>
+                    <Cell w={100} right>
+                      <span className="t-md font-medium text-ink tabular">{po.items}</span>
+                    </Cell>
+                    <Cell w={140} right>
+                      <span className="t-md font-medium whitespace-nowrap text-ink">{po.total}</span>
+                    </Cell>
+                    <Cell w={100}>
+                      <span className="t-md text-ink-3">{po.eta}</span>
+                    </Cell>
+                    <div className="flex h-[72px] w-32 shrink-0 items-center justify-end pr-2">
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.95 }}
+                        transition={spring}
+                        onClick={() => navigate('/purchase-orders')}
+                        className="flex h-10 items-center gap-2 rounded-full bg-canvas px-4 t-md font-medium text-ink transition-colors hover:bg-hover"
+                      >
+                        Review
+                        <img src={icons.reorderArrow} alt="" className="size-4" />
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                ))}
               </div>
-              {pendingPOs.map((po, i) => (
-                <motion.div key={po.id} {...rowMotion} transition={{ ...springSoft, delay: i * 0.04 }} whileHover="hover" className="flex border-b-2 border-line-subtle">
-                  <Cell>
-                    <ProductCell name={po.supplier} meta={po.id} />
-                  </Cell>
-                  <Cell w={120} right>
-                    <span className="t-md font-medium text-ink tabular">{po.items}</span>
-                  </Cell>
-                  <Cell w={160} right>
-                    <span className="t-md font-medium whitespace-nowrap text-ink">{po.total}</span>
-                  </Cell>
-                  <Cell w={120}>
-                    <span className="t-md text-ink-3">{po.eta}</span>
-                  </Cell>
-                  <div className="flex h-[72px] w-36 shrink-0 items-center justify-end pr-2">
-                    <motion.button
-                      type="button"
-                      whileHover={{ y: -1 }}
-                      whileTap={{ scale: 0.95 }}
-                      transition={spring}
-                      onClick={() => navigate('/purchase-orders')}
-                      className="flex h-10 items-center gap-2 rounded-full bg-canvas px-4 t-md font-medium text-ink transition-colors hover:bg-hover"
-                    >
-                      Review
-                      <img src={icons.reorderArrow} alt="" className="size-4" />
-                    </motion.button>
-                  </div>
-                </motion.div>
-              ))}
-            </>
+            </div>
           )}
         </motion.div>
       </AnimatePresence>

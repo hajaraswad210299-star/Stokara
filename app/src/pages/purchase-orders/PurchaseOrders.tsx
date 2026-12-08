@@ -426,6 +426,7 @@ export function PurchaseOrders() {
                 label="Supplier"
                 value={supplierFilter}
                 options={supplierOptions}
+                menuMaxHeightClass="max-h-52"
                 onChange={(v) => {
                   setSupplierFilter(v)
                   setPage(1)
@@ -463,9 +464,9 @@ export function PurchaseOrders() {
             </motion.div>
 
             {/* Table */}
-            <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface p-2 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
+            <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[1060px] border-collapse">
+                <table className="w-full min-w-[1020px] border-collapse">
                   <thead>
                     <tr className="h-12 text-left">
                       <th className="w-14 text-center">
@@ -671,7 +672,7 @@ export function PurchaseOrders() {
                 </table>
               </div>
 
-              <div className="px-2 pt-2 pb-1">
+              <div className="pt-3 pb-1">
                 <Pagination
                   page={page}
                   totalPages={totalPages}

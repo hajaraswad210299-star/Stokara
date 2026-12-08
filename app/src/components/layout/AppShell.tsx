@@ -41,7 +41,7 @@ function Shell() {
   const location = useLocation()
   const outlet = useOutlet()
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col gap-6 px-8 pt-6 pb-8">
+    <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col gap-6 px-5 pt-6 pb-8 2xl:px-8">
       <TopBar />
       <AnimatePresence mode="wait" initial={false}>
         <motion.main

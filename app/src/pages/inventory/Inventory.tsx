@@ -592,7 +592,7 @@ export function Inventory() {
             </div>
 
             {layoutMode === 'list' ? (
-              <div className="flex flex-col overflow-hidden rounded-3xl bg-surface p-2">
+              <div className="flex flex-col overflow-hidden rounded-3xl bg-surface px-6 py-4">
                 <div className="flex items-center">
                   <div className="flex h-12 w-14 shrink-0 items-center justify-center">
                     <TableCheckbox

@@ -10,7 +10,7 @@ import { CountPill, FilterPill, SearchBar } from '../../components/ui/Pills'
 import { KpiValue } from '../../components/ui/KpiValue'
 import { SegmentedBar } from '../../components/ui/Stock'
 import { Tag } from '../../components/ui/Tag'
-import type { WarehouseRecord } from '../../data/warehouses'
+import { computeNetworkMetrics, type WarehouseRecord } from '../../data/warehouses'
 import { icons } from '../../lib/assets'
 import { invIcons } from '../../lib/inventoryAssets'
 import { spring, springSnappy } from '../../lib/motion'
@@ -62,13 +62,10 @@ export function Warehouses() {
     setSearchParams(searchParams, { replace: true })
   }
 
-  const totalBins = useMemo(() => warehouses.reduce((sum, w) => sum + w.binsTotal, 0), [warehouses])
-
-  const avgUtilization = useMemo(() => {
-    if (!warehouses.length) return 0
-    if (warehouses.length === 5 && totalBins === 1120) return 71
-    return Math.round(warehouses.reduce((sum, w) => sum + w.utilization, 0) / warehouses.length)
-  }, [warehouses, totalBins])
+  const { totalBins, totalUsed, networkPct: avgUtilization } = useMemo(
+    () => computeNetworkMetrics(warehouses),
+    [warehouses],
+  )
 
   const nearCapacity = useMemo(
     () => [...warehouses].filter((w) => w.utilization >= 90).sort((a, b) => b.utilization - a.utilization),
@@ -91,6 +88,7 @@ export function Warehouses() {
       return `${w.name} ${w.city} ${w.code} ${w.region} ${w.manager}`.toLowerCase().includes(q)
     })
     return [...base].sort((a, b) => {
+      if (sortBy === 'Capacity') return b.utilization - a.utilization
       if (sortBy === 'Name') return a.name.localeCompare(b.name)
       if (sortBy === 'SKUs') return b.skus - a.skus
       return 0
@@ -212,12 +210,14 @@ export function Warehouses() {
         </section>
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-            <Card className="justify-between lg:col-span-2">
+          <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <Card className="min-w-0 justify-between p-5 2xl:p-6">
               <div className="flex items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <h2 className="t-xl text-ink">Network capacity</h2>
-                  <p className="mt-1 t-sm text-ink-3">All warehouses · this week</p>
+                  <p className="mt-1 t-sm text-ink-3">
+                    {totalUsed.toLocaleString('en-US')} / {totalBins.toLocaleString('en-US')} bins occupied
+                  </p>
                 </div>
                 <IconButton
                   src={whIcons.openFull}
@@ -225,22 +225,22 @@ export function Warehouses() {
                   onClick={() => sortedSummaryRows[0] && navigate(`/warehouses/${sortedSummaryRows[0].id}`)}
                 />
               </div>
-              <div className="mt-4 flex items-end gap-8">
-                <KpiValue size="hero" value={String(avgUtilization)} unit="%" trend="up" />
+              <div className="mt-4 flex items-end gap-5 2xl:gap-8">
+                <KpiValue size="hero" value={String(avgUtilization)} unit="%" />
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   {sortedSummaryRows.slice(0, 5).map((w) => (
                     <button
                       key={w.id}
                       type="button"
                       onClick={() => navigate(`/warehouses/${w.id}`)}
-                      className="group flex items-center gap-3 text-left"
+                      className="group flex items-center gap-2.5 text-left"
                     >
-                      <span className="w-[72px] shrink-0 truncate t-sm text-ink-2 transition-colors group-hover:text-ink">
+                      <span className="w-[64px] 2xl:w-[72px] shrink-0 truncate t-sm text-ink-2 transition-colors group-hover:text-ink">
                         {w.shortName}
                       </span>
                       <SegmentedBar
                         pct={w.utilization}
-                        segments={60}
+                        segments={40}
                         heightClass="h-3"
                         tone={w.status === 'Maintenance' ? 'muted' : w.utilization >= 90 ? 'warn' : 'ok'}
                       />
@@ -253,9 +253,9 @@ export function Warehouses() {
               </div>
             </Card>
 
-            <Card className="justify-between">
+            <Card className="min-w-0 justify-between p-5 2xl:p-6">
               <div className="flex items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <h2 className="t-xl text-ink">Inbound today</h2>
                   <p className="mt-1 t-sm text-ink-3">Receiving docks</p>
                 </div>
@@ -268,9 +268,9 @@ export function Warehouses() {
               <p className="t-sm text-ink-2">3 arriving in the next hour</p>
             </Card>
 
-            <Card className="justify-between">
+            <Card className="min-w-0 justify-between p-5 2xl:p-6">
               <div className="flex items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <h2 className="t-xl text-ink">Outbound today</h2>
                   <p className="mt-1 t-sm text-ink-3">Picking &amp; dispatch</p>
                 </div>
@@ -283,9 +283,9 @@ export function Warehouses() {
               <p className="t-sm text-ink-2">92% picked on time</p>
             </Card>
 
-            <Card className="justify-between">
+            <Card className="min-w-0 justify-between p-5 2xl:p-6">
               <div className="flex items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <h2 className="t-xl text-ink">Near capacity</h2>
                   <p className="mt-1 t-sm text-ink-3">Above 90% used</p>
                 </div>
@@ -338,6 +338,8 @@ export function Warehouses() {
               value={sortBy}
               options={['Capacity', 'Name', 'SKUs'] as const}
               onChange={setSortBy}
+              icon={icons.sort}
+              align="right"
             />
             <div className="flex items-center gap-1 rounded-full bg-surface p-1">
               <button
@@ -461,7 +463,7 @@ export function Warehouses() {
               />
             </section>
           ) : viewMode === 'list' ? (
-            <section className="overflow-x-auto rounded-3xl bg-surface p-2">
+            <section className="overflow-x-auto rounded-3xl bg-surface px-6 py-4">
               <table className="w-full min-w-[780px] border-collapse">
                 <thead>
                   <tr className="h-12 text-left t-md text-ink-3">

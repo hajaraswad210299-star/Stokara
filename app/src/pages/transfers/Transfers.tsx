@@ -500,7 +500,7 @@ export function Transfers() {
               />
             </section>
           ) : (
-            <Card className="gap-2 p-2">
+            <Card className="gap-2 px-6 py-4">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[920px] border-collapse">
                   <thead>

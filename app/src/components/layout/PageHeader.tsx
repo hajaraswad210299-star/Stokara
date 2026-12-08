@@ -29,8 +29,8 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex items-end gap-4 pt-4">
-      <div className="flex min-w-px flex-1 flex-col gap-3">
+    <div className="flex flex-wrap items-end justify-between gap-4 pt-4 xl:flex-nowrap">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <motion.div
           className="flex items-center gap-2 t-md"
           initial={{ opacity: 0, x: -6 }}
@@ -84,7 +84,7 @@ export function PageHeader({
       </div>
       {actions && (
         <motion.div
-          className="flex h-[100px] shrink-0 items-center gap-2"
+          className="flex min-h-[72px] shrink-0 flex-wrap items-center gap-2 xl:h-[100px] xl:flex-nowrap"
           initial="hidden"
           animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } } }}

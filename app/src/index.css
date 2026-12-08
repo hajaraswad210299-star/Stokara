@@ -120,7 +120,7 @@
     font-feature-settings: 'tnum' 0;
   }
   body {
-    min-width: 1280px;
+    overflow-x: clip;
   }
   button {
     cursor: pointer;

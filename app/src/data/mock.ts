@@ -120,10 +120,10 @@ export const pendingPOs = [
 ]
 
 export const insights = {
-  alerts: { out: 3, below: 14, expiring: 27, ticks: ['Oct 14', '15', '16', '17', '18', '19', '20'] },
-  flow: { inbound: 4820, inboundPct: 62, outbound: 3960, outboundPct: 51 },
-  capacity: { pct: 78, highest: 'Jakarta 96%', lowest: 'Medan 54%' },
-  reorder: { count: 26, urgent: 8, coverage: 84 },
+  alerts: { out: 3, below: 6, expiring: 27, ticks: ['Oct 14', '15', '16', '17', '18', '19', '20'] },
+  flow: { inbound: 4820, inboundPct: 55, outbound: 3960, outboundPct: 45 },
+  capacity: { pct: 68, highest: 'Semarang 92%', lowest: 'Bandung 28%' },
+  reorder: { count: 9, urgent: 3, coverage: 84 },
 }
 
 export const transferDetail = {

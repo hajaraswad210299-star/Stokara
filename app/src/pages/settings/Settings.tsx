@@ -531,7 +531,7 @@ export function Settings() {
                   />
                 </div>
 
-                <div className="overflow-visible rounded-3xl bg-surface p-2 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
+                <div className="overflow-visible rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
                   <div className="overflow-x-auto xl:overflow-visible">
                     <table className="w-full min-w-[760px] border-collapse">
                       <thead>

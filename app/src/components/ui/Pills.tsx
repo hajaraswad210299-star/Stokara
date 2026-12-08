@@ -26,6 +26,7 @@ export function FilterPill<T extends string>({
   tone = 'surface',
   size = 'L',
   align = 'left',
+  menuMaxHeightClass = 'max-h-72',
   onClick,
 }: {
   onClick?: () => void
@@ -37,6 +38,7 @@ export function FilterPill<T extends string>({
   tone?: 'surface' | 'soft' | 'dark'
   size?: 'L' | 'M'
   align?: 'left' | 'right'
+  menuMaxHeightClass?: string
 }) {
   const [open, setOpen] = useState(false)
   const [resolvedAlign, setResolvedAlign] = useState<'left' | 'right'>(align)
@@ -118,9 +120,7 @@ export function FilterPill<T extends string>({
 
       <AnimatePresence>
         {open && options && (
-          <motion.ul
-            id={menuId}
-            role="listbox"
+          <motion.div
             initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } }}
@@ -130,31 +130,33 @@ export function FilterPill<T extends string>({
               resolvedAlign === 'left' ? 'left-0' : 'right-0'
             }`}
           >
-            {options.map((o, i) => (
-              <motion.li
-                key={o}
-                initial={{ opacity: 0, x: -4 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.02 * i, duration: 0.25 }}
-              >
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={o === value}
-                  onClick={() => {
-                    onChange?.(o)
-                    setOpen(false)
-                  }}
-                  className="relative flex w-full items-center justify-between gap-6 rounded-full px-4 py-2.5 text-left t-md whitespace-nowrap text-ink transition-colors hover:bg-canvas"
+            <ul id={menuId} role="listbox" className={`overflow-y-auto overscroll-contain ${menuMaxHeightClass}`}>
+              {options.map((o, i) => (
+                <motion.li
+                  key={o}
+                  initial={{ opacity: 0, x: -4 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.02 * i, duration: 0.25 }}
                 >
-                  <span className={o === value ? 'font-medium' : ''}>{o}</span>
-                  {o === value && (
-                    <motion.span layoutId={`${menuId}-dot`} className="size-2 rounded-full bg-chart-1" transition={springSnappy} />
-                  )}
-                </button>
-              </motion.li>
-            ))}
-          </motion.ul>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={o === value}
+                    onClick={() => {
+                      onChange?.(o)
+                      setOpen(false)
+                    }}
+                    className="relative flex w-full items-center justify-between gap-6 rounded-full px-4 py-2.5 text-left t-md whitespace-nowrap text-ink transition-colors hover:bg-canvas"
+                  >
+                    <span className={o === value ? 'font-medium' : ''}>{o}</span>
+                    {o === value && (
+                      <motion.span layoutId={`${menuId}-dot`} className="size-2 rounded-full bg-chart-1" transition={springSnappy} />
+                    )}
+                  </button>
+                </motion.li>
+              ))}
+            </ul>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

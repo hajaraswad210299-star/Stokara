@@ -17,7 +17,7 @@ export function TopBar() {
   const activePath = navItems.find((n) => (n.path === '/' ? pathname === '/' : pathname.startsWith(n.path)))?.path
 
   return (
-    <header className="flex items-center py-2">
+    <header className="flex items-center justify-between gap-3 py-2">
       <NavLink to="/" className="group flex shrink-0 items-center gap-3" aria-label="Stokara home">
         <motion.span
           className="flex size-10 items-center justify-center rounded-full bg-brand"
@@ -30,8 +30,8 @@ export function TopBar() {
         <span className="t-h6 font-medium text-ink">Stokara</span>
       </NavLink>
 
-      <nav className="flex min-w-px flex-1 items-center justify-center" aria-label="Modules">
-        <div className="flex items-center gap-1 rounded-full bg-white/48 p-1" onMouseLeave={() => setHovered(null)}>
+      <nav className="flex min-w-0 flex-1 items-center justify-center" aria-label="Modules">
+        <div className="flex max-w-full items-center gap-1 rounded-full bg-white/48 p-1" onMouseLeave={() => setHovered(null)}>
           {navItems.map((item) => {
             const active = item.path === activePath
             return (
@@ -94,7 +94,7 @@ export function TopBar() {
         </div>
       </nav>
 
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 2xl:gap-3">
         <motion.button
           type="button"
           onClick={() => toggle('account')}
@@ -102,7 +102,7 @@ export function TopBar() {
           aria-expanded={layer === 'account'}
           whileHover="hover"
           whileTap={{ scale: 0.98 }}
-          className="-my-1 -ml-1 flex items-center gap-3 rounded-full py-1 pr-4 pl-1 text-left transition-colors duration-200 hover:bg-white/60"
+          className="-my-1 -ml-1 flex items-center gap-2.5 rounded-full py-1 pr-3 pl-1 text-left transition-colors duration-200 hover:bg-white/60 2xl:gap-3 2xl:pr-4"
         >
           <motion.span className="size-10 overflow-hidden rounded-full" variants={{ hover: { scale: 1.06 } }} transition={spring}>
             <img src={icons.avatar} alt="" className="relative top-0 left-[-8.43%] h-[141%] w-[116.87%] max-w-none" />

@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { DemoSwitcher } from '../../components/ui/DemoSwitcher'
 import { AlertBanner } from '../../components/ui/Feedback'
 import { FilterPill } from '../../components/ui/Pills'
-import { periods, user, warehouses, type WarehouseKey } from '../../data/mock'
+import { periods, statusOf, user, warehouses, type WarehouseKey } from '../../data/mock'
 import { icons } from '../../lib/assets'
 import { useStore } from '../../state/store'
 import { useUI } from '../../state/ui'
@@ -25,7 +25,7 @@ export function Home() {
   const view = (views.includes(params.get('state') as View) ? params.get('state') : 'default') as View
   const setView = (v: View) => setParams(v === 'default' ? {} : { state: v }, { replace: true })
 
-  const { showToast } = useStore()
+  const { products, reordered, showToast } = useStore()
   const { openAdjust, setTransferOpen } = useUI()
   const [warehouse, setWarehouse] = useState<WarehouseKey>('All')
   const [period, setPeriod] = useState(periods[0])
@@ -34,6 +34,14 @@ export function Home() {
 
   const wh = warehouses.find((w) => w.key === warehouse)!
   const empty = view === 'empty'
+
+  const scopedProducts = products.filter(
+    (p) => p.status === 'active' && (warehouse === 'All' || p.warehouse === warehouse),
+  )
+  const outCount = scopedProducts.filter((p) => statusOf(p) === 'out').length
+  const belowRopCount = scopedProducts.filter((p) => p.onHand > 0 && p.onHand < p.rop).length
+  const reorderNeededCount = outCount + belowRopCount
+  const firstReorderedId = [...reordered][0]
 
   const doExport = () => {
     setExporting(true)
@@ -68,12 +76,18 @@ export function Home() {
             </HeaderAction>
             <HeaderAction>
               <Button
- variant="accent"
-
- accentIcon={empty ? icons.plusDisabled : icons.plus}
- accentMotion="rotate"
- disabled={empty}
- onClick={() => navigate('/purchase-orders/new')}
+                variant="accent"
+                accentIcon={empty ? icons.plusDisabled : icons.plus}
+                accentMotion="rotate"
+                disabled={empty}
+                onClick={() => {
+                  const target = firstReorderedId ? products.find((x) => x.id === firstReorderedId) : undefined
+                  if (target) {
+                    navigate(`/purchase-orders/new?product=${target.id}&qty=${target.suggest}`)
+                  } else {
+                    navigate('/purchase-orders/new')
+                  }
+                }}
               >
                 Create PO
               </Button>
@@ -109,10 +123,10 @@ export function Home() {
           />
         ) : (
           <motion.div key="content" className="flex flex-col gap-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <HeroChart share={wh.share} seed={wh.seed} />
-            <Insights />
-            <div className="flex items-stretch gap-4">
-              <LowStockPanel onOpenProduct={openAdjust} />
+            <HeroChart share={wh.share} seed={wh.seed} belowReorderCount={reorderNeededCount} />
+            <Insights outCount={outCount} belowRopCount={belowRopCount} warehouseScope={warehouse} />
+            <div className="flex flex-col items-stretch gap-4 lg:flex-row">
+              <LowStockPanel onOpenProduct={openAdjust} warehouseFilter={warehouse} />
               <RecentActivity onOpenTransfer={() => setTransferOpen(true)} />
             </div>
           </motion.div>

@@ -253,7 +253,7 @@ export function Reports() {
             </motion.div>
 
             {/* Saved Reports Table */}
-            <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface p-2 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
+            <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[780px] border-collapse">
                   <thead>

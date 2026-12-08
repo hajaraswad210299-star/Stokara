@@ -32,7 +32,15 @@ function indicesIn(start: number, width: number) {
 
 const defaultMean = mean(indicesIn(DEFAULT_START, DEFAULT_WIDTH).map((i) => barHeights[i]))
 
-export function HeroChart({ share, seed }: { share: number; seed: number }) {
+export function HeroChart({
+  share,
+  seed,
+  belowReorderCount,
+}: {
+  share: number
+  seed: number
+  belowReorderCount?: number
+}) {
   const [series, setSeries] = useState<Series>('onhand')
   const [range, setRange] = useState<RangeKey | null>('1M')
   const [sel, setSel] = useState({ start: DEFAULT_START, width: DEFAULT_WIDTH })
@@ -103,18 +111,22 @@ export function HeroChart({ share, seed }: { share: number; seed: number }) {
   const tooltipTop = 112 // as placed in Figma: floats over the selected bars
 
   return (
-    <section className="flex flex-col gap-6 overflow-hidden rounded-3xl bg-surface p-8">
+    <section className="flex min-w-0 flex-col gap-6 overflow-hidden rounded-3xl bg-surface p-6 2xl:p-8">
       {/* Summary */}
-      <div className="flex items-start">
+      <div className="flex items-start gap-4">
         <motion.div
-          className="flex min-w-px flex-1 items-start gap-8"
+          className="flex min-w-0 flex-1 items-start gap-5 2xl:gap-8"
           initial="hidden"
           animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } } }}
         >
           <Kpi label="Stock value" value={kpis.stockValue * share} format={fmtIdrBillions} delta={fmtPct(kpis.stockValueDelta)} />
           <Kpi label="Active SKUs" value={Math.round(kpis.activeSkus * Math.max(share, 0.22))} delta={fmtPct(kpis.activeSkusDelta)} />
-          <Kpi label="Below reorder" value={Math.max(1, Math.round(kpis.belowReorder * Math.max(share, 0.15)))} delta={fmtPct(kpis.belowReorderDelta)} />
+          <Kpi
+            label="Below reorder"
+            value={belowReorderCount ?? Math.max(1, Math.round(kpis.belowReorder * Math.max(share, 0.15)))}
+            delta={fmtPct(kpis.belowReorderDelta)}
+          />
         </motion.div>
 
         <div className="flex shrink-0 flex-col items-center gap-1 whitespace-nowrap">
@@ -210,7 +222,9 @@ export function HeroChart({ share, seed }: { share: number; seed: number }) {
             <span className="t-h4 whitespace-nowrap text-ink tabular">{fmt(tooltipValue)}</span>
             <Delta tone={tooltipDelta >= 0 ? 'pos' : 'neg'}>{fmtPct(tooltipDelta)}</Delta>
           </div>
-          <span className="t-sm whitespace-nowrap text-ink-3">{tooltipDelta >= 0 ? 'Increased' : 'Decreased'} in selected range</span>
+          <span className="t-sm whitespace-nowrap text-ink-3">
+            Selected period avg · {tooltipDelta >= 0 ? 'above' : 'below'} baseline
+          </span>
         </motion.div>
       </div>
 
@@ -232,7 +246,7 @@ export function HeroChart({ share, seed }: { share: number; seed: number }) {
         </motion.div>
       </div>
 
-      <div className="flex items-start justify-between t-sm whitespace-nowrap text-ink-3">
+      <div className="flex items-start justify-between gap-2 text-[11px] xl:text-[12px] xl:leading-[16px] whitespace-nowrap text-ink-3">
         {axisMonths.map((m) => (
           <span key={m}>{m}</span>
         ))}

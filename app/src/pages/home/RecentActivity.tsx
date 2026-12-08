@@ -15,7 +15,7 @@ export function RecentActivity({ onOpenTransfer }: { onOpenTransfer: () => void 
 
   return (
     <motion.section
-      className="flex min-h-[568px] w-[400px] shrink-0 flex-col gap-4 overflow-hidden rounded-3xl bg-surface p-6"
+      className="flex min-h-[568px] w-full flex-col gap-4 overflow-hidden rounded-3xl bg-surface p-5 lg:w-[348px] lg:shrink-0 xl:w-[372px] 2xl:w-[400px] 2xl:p-6"
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0, transition: { ...springSoft, delay: 0.08 } }}
       viewport={{ once: true, margin: '-60px' }}

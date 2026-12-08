@@ -320,6 +320,8 @@ export const initialWarehouses: WarehouseRecord[] = [
     valueFull: 'IDR 420M',
     dockToStock: 3.6,
     utilization: 48,
+    photo: whIcons.photoHero,
+    heroPhoto: whIcons.photoHero,
     useBins: true,
     allowNegative: false,
     zones: buildZonesForWarehouse('Medan', 48),
@@ -350,6 +352,8 @@ export const initialWarehouses: WarehouseRecord[] = [
     valueFull: 'IDR 210M',
     dockToStock: 4.1,
     utilization: 28,
+    photo: whIcons.photoSurabaya,
+    heroPhoto: whIcons.photoSurabaya,
     useBins: true,
     allowNegative: false,
     zones: buildZonesForWarehouse('Bandung', 28),
@@ -360,3 +364,17 @@ export const initialWarehouses: WarehouseRecord[] = [
     ],
   },
 ]
+
+export function computeNetworkMetrics(list: WarehouseRecord[]) {
+  const totalBins = list.reduce((sum, w) => sum + w.binsTotal, 0)
+  const totalUsed = list.reduce((sum, w) => sum + w.binsUsed, 0)
+  const networkPct = totalBins > 0 ? Math.round((totalUsed / totalBins) * 100) : 0
+  const byUtil = [...list].sort((a, b) => b.utilization - a.utilization)
+  return {
+    totalBins,
+    totalUsed,
+    networkPct,
+    highest: byUtil[0],
+    lowest: byUtil[byUtil.length - 1],
+  }
+}
