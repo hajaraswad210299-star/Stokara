@@ -1,3 +1,4 @@
+import { rd } from '../lib/dates'
 export type SupplierStatus = 'preferred' | 'active' | 'on_hold' | 'blocked'
 
 export type SupplierCatalogItem = {
@@ -121,7 +122,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 2000000,
     taxId: '01.234.567.8-512.000',
-    contractUntil: 'until 31 Dec 2026',
+    contractUntil: `until ${rd(70, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [68, 92, 78, 114, 102, 134, 96, 122, 146, 118, 0, 0],
     monthlySpend2025: [54, 72, 65, 88, 92, 108, 84, 96, 112, 105, 98, 120],
@@ -139,9 +140,9 @@ export const initialSuppliers: SupplierRecord[] = [
       { id: 'c3', name: 'Fajar Pratama', role: 'AR & billing', phone: '+62 24 7654 3224', email: 'finance@sinarlogistik.co.id' },
     ],
     documents: [
-      { id: 'sd1', name: 'Master Supply Agreement 2026.pdf', meta: 'Signed 12 Jan · 1.4 MB' },
+      { id: 'sd1', name: 'Master Supply Agreement 2026.pdf', meta: `Signed ${rd(-283)} · 1.4 MB` },
       { id: 'sd2', name: 'NPWP & PKP Verification.pdf', meta: 'Verified · 310 KB' },
-      { id: 'sd3', name: 'Q4 Price List Revision.xlsx', meta: 'Effective 1 Oct · 184 KB' },
+      { id: 'sd3', name: 'Q4 Price List Revision.xlsx', meta: `Effective ${rd(-21)} · 184 KB` },
     ],
   },
   {
@@ -171,7 +172,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 1500000,
     taxId: '02.418.902.1-408.000',
-    contractUntil: 'until 30 Jun 2026',
+    contractUntil: `until ${rd(-114, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [28, 36, 42, 38, 44, 52, 46, 40, 48, 46, 0, 0],
     monthlySpend2025: [22, 30, 34, 32, 38, 40, 36, 35, 42, 38, 40, 44],
@@ -187,7 +188,7 @@ export const initialSuppliers: SupplierRecord[] = [
       { id: 'c5', name: 'Maya Putri', role: 'Warehouse dispatch', phone: '+62 21 5502 8911', email: 'dispatch@primapack.co.id' },
     ],
     documents: [
-      { id: 'sd4', name: 'Vendor Onboarding Pack.pdf', meta: 'Signed 4 Mar · 920 KB' },
+      { id: 'sd4', name: 'Vendor Onboarding Pack.pdf', meta: `Signed ${rd(-232)} · 920 KB` },
     ],
   },
   {
@@ -217,7 +218,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 5000000,
     taxId: '01.889.114.2-615.000',
-    contractUntil: 'until 31 Dec 2026',
+    contractUntil: `until ${rd(70, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [80, 95, 70, 110, 98, 125, 105, 88, 112, 97, 0, 0],
     monthlySpend2025: [60, 74, 68, 82, 90, 94, 88, 76, 95, 89, 85, 102],
@@ -231,7 +232,7 @@ export const initialSuppliers: SupplierRecord[] = [
       { id: 'c6', name: 'Agus Setiawan', role: 'Sales engineering', phone: '+62 31 8419 7720', email: 'agus@bajahidrolik.co.id', primary: true },
     ],
     documents: [
-      { id: 'sd5', name: 'SLA & Calibration Terms.pdf', meta: 'Renewed 1 Aug · 680 KB' },
+      { id: 'sd5', name: 'SLA & Calibration Terms.pdf', meta: `Renewed ${rd(-82)} · 680 KB` },
     ],
   },
   {
@@ -261,7 +262,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 1000000,
     taxId: '03.112.440.9-424.000',
-    contractUntil: 'until 30 Nov 2026',
+    contractUntil: `until ${rd(39, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [14, 18, 16, 22, 19, 20, 17, 21, 19, 20, 0, 0],
     monthlySpend2025: [10, 12, 14, 16, 15, 18, 14, 16, 17, 15, 16, 18],
@@ -345,7 +346,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 500000,
     taxId: '04.221.678.3-604.000',
-    contractUntil: 'until 31 Dec 2026',
+    contractUntil: `until ${rd(70, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [8, 9, 8, 10, 9, 11, 8, 10, 9, 10, 0, 0],
     monthlySpend2025: [6, 7, 7, 8, 8, 9, 7, 8, 8, 9, 8, 9],
@@ -387,7 +388,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 1500000,
     taxId: '02.771.209.5-121.000',
-    contractUntil: 'until 30 Sep 2026',
+    contractUntil: `until ${rd(-22, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [12, 16, 14, 18, 15, 19, 14, 16, 15, 15, 0, 0],
     monthlySpend2025: [10, 12, 11, 14, 13, 15, 12, 14, 14, 13, 12, 15],
@@ -470,7 +471,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 1500000,
     taxId: '01.662.910.8-503.000',
-    contractUntil: 'until 31 Dec 2026',
+    contractUntil: `until ${rd(70, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [24, 28, 30, 32, 29, 36, 31, 34, 32, 34, 0, 0],
     monthlySpend2025: [20, 22, 24, 25, 24, 28, 26, 28, 27, 29, 26, 30],
@@ -511,7 +512,7 @@ export const initialSuppliers: SupplierRecord[] = [
     currency: 'IDR',
     minOrder: 1000000,
     taxId: '06.104.889.2-421.000',
-    contractUntil: 'until 31 Aug 2026',
+    contractUntil: `until ${rd(-52, { year: true })}`,
     verifiedTax: true,
     monthlySpend2026: [10, 12, 11, 14, 13, 15, 12, 14, 13, 14, 0, 0],
     monthlySpend2025: [8, 9, 9, 10, 11, 12, 10, 11, 12, 11, 12, 13],

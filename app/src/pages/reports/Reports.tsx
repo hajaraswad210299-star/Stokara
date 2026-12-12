@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DemoSwitcher, type DemoView } from '../../components/ui/DemoSwitcher'
 import { AlertBanner, EmptyState } from '../../components/ui/Feedback'
-import { CountPill, FilterPill, SearchBar } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, FilterBar } from '../../components/ui/Pills'
 import { HeaderCell } from '../../components/ui/Table'
 import { reportTemplates, type ReportTemplate } from '../../data/phase6'
 import { icons } from '../../lib/assets'
@@ -65,7 +65,7 @@ export function Reports() {
     else showToast({ message: `Template “${tpl.title}” — opening interactive builder preview`, action: { label: 'Valuation', onClick: () => navigate('/reports/stock-valuation') } })
   }
 
-  const scheduledCount = savedReports.filter((r) => r.scheduled).length + 0
+  const scheduledCount = savedReports.filter((r) => r.scheduled).length
 
   return (
     <>
@@ -76,7 +76,7 @@ export function Reports() {
         description={
           view === 'empty'
             ? 'No saved reports yet'
-            : `8 templates · ${savedReports.length + 6} saved · ${scheduledCount} scheduled`
+            : `${reportTemplates.length} templates · ${savedReports.length} saved · ${scheduledCount} scheduled`
         }
         actions={
           <>
@@ -230,8 +230,8 @@ export function Reports() {
             </motion.div>
 
             {/* Saved Reports Toolbar */}
-            <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-2">
-              <CountPill number={String(savedReports.length + 6)} unit="Saved reports" />
+            <FilterBar variants={fadeUp}>
+              <CountPill number={String(filteredReports.length)} unit="Saved reports" />
               <SearchBar
                 value={query}
                 onChange={setQuery}
@@ -250,7 +250,7 @@ export function Reports() {
                 options={['All', 'Scheduled only', 'Ad-hoc only']}
                 onChange={setScheduleFilter}
               />
-            </motion.div>
+            </FilterBar>
 
             {/* Saved Reports Table */}
             <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">

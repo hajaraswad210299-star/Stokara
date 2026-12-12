@@ -110,6 +110,27 @@
   line-height: 20px;
 }
 
+/* Phones: step the large display sizes down so headings and hero numbers fit 360–430px screens. */
+@media (max-width: 639px) {
+  .t-display {
+    font-size: 44px;
+    line-height: 52px;
+    letter-spacing: -1.5px;
+  }
+  .t-h1 {
+    font-size: 34px;
+    line-height: 42px;
+    letter-spacing: -1px;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-canvas);

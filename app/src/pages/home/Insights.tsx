@@ -137,7 +137,7 @@ export function Insights({
     (p) => p.status === 'active' && (warehouseScope === 'All' || p.warehouse === warehouseScope),
   )
   const resolvedOut = outCount ?? activeProducts.filter((p) => statusOf(p) === 'out').length
-  const resolvedBelow = belowRopCount ?? activeProducts.filter((p) => p.onHand > 0 && p.onHand < p.rop).length
+  const resolvedBelow = belowRopCount ?? activeProducts.filter((p) => statusOf(p) === 'low').length
   const totalAttention = resolvedOut + resolvedBelow
   const { networkPct, highest, lowest } = computeNetworkMetrics(warehouses)
 
@@ -146,7 +146,7 @@ export function Insights({
       <InsightCard
         title="Stock alerts"
         subtitle={warehouseScope === 'All' ? 'Across all warehouses' : `${warehouseScope} Warehouse`}
-        to="/inventory"
+        to={`/inventory?tab=${resolvedOut > 0 && resolvedBelow === 0 ? 'out' : 'low'}${warehouseScope === 'All' ? '' : `&warehouse=${warehouseScope}`}`}
         index={0}
       >
         <div className="flex items-start justify-between gap-2">

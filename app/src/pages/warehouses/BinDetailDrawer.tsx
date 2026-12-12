@@ -6,6 +6,7 @@ import type { WarehouseBin } from '../../data/warehouses'
 import { icons } from '../../lib/assets'
 import { whIcons } from '../../lib/warehouseAssets'
 import { useStore } from '../../state/store'
+import { rd } from '../../lib/dates'
 
 export function BinDetailDrawer({
   open,
@@ -141,7 +142,7 @@ export function BinDetailDrawer({
             </span>
             <div className="min-w-0 flex-1">
               <p className="t-md font-medium text-ink">TR-0182 put away</p>
-              <p className="t-sm text-ink-3">22 Oct, 10:12 · Budi S.</p>
+              <p className="t-sm text-ink-3">{rd(0)}, 10:12 · Budi S.</p>
             </div>
             <span className="t-md font-medium text-ok-text tabular">+24</span>
           </div>
@@ -151,7 +152,7 @@ export function BinDetailDrawer({
             </span>
             <div className="min-w-0 flex-1">
               <p className="t-md font-medium text-ink">SO-2215 picked</p>
-              <p className="t-sm text-ink-3">21 Oct, 15:40 · Rina A.</p>
+              <p className="t-sm text-ink-3">{rd(-1)}, 15:40 · Rina A.</p>
             </div>
             <span className="t-md font-medium text-ink tabular">−48</span>
           </div>
@@ -161,7 +162,7 @@ export function BinDetailDrawer({
             </span>
             <div className="min-w-0 flex-1">
               <p className="t-md font-medium text-ink">Cycle count</p>
-              <p className="t-sm text-ink-3">18 Oct, 08:05 · Dewi K.</p>
+              <p className="t-sm text-ink-3">{rd(-4)}, 08:05 · Dewi K.</p>
             </div>
             <span className="t-md font-medium text-ink-2 tabular">0</span>
           </div>

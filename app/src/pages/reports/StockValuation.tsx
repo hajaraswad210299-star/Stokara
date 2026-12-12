@@ -4,18 +4,19 @@ import { HeaderAction, PageHeader } from '../../components/layout/PageHeader'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { KpiValue } from '../../components/ui/KpiValue'
-import { FilterPill } from '../../components/ui/Pills'
+import { FilterBar, FilterPill } from '../../components/ui/Pills'
 import { HeaderCell } from '../../components/ui/Table'
-import { valuationCategories, valuationWarehouses } from '../../data/phase6'
+import { abcSplit, idrLabel, lastWeekFor, pctChange, valuationByCategory, valuationByWarehouse, WAREHOUSE_NAMES } from '../../data/metrics'
 import { icons } from '../../lib/assets'
 import { easeSoft, springSnappy, springSoft } from '../../lib/motion'
 import { p6Icons } from '../../lib/phase6Assets'
 import { useStore } from '../../state/store'
 import { ExportScheduleModal } from './ExportScheduleModal'
+import { rd } from '../../lib/dates'
 
 export function StockValuation() {
-  const { addSavedReport, showToast } = useStore()
-  const [asOf, setAsOf] = useState('22 Oct 2026')
+  const { addSavedReport, showToast, products } = useStore()
+  const [asOf, setAsOf] = useState(`${rd(0, { year: true })}`)
   const [warehouse, setWarehouse] = useState('All 5')
   const [category, setCategory] = useState('All')
   const [costing, setCosting] = useState<'FIFO' | 'Weighted avg' | 'FEFO'>('FIFO')
@@ -23,29 +24,29 @@ export function StockValuation() {
   const [chartMetric, setChartMetric] = useState<'Value' | 'Units'>('Value')
   const [exportOpen, setExportOpen] = useState(false)
 
-  const whFiltered = useMemo(
-    () =>
-      warehouse === 'All 5'
-        ? valuationWarehouses
-        : valuationWarehouses.filter((w) => w.warehouse === warehouse),
-    [warehouse],
-  )
-
-  const catFiltered = useMemo(
-    () =>
-      category === 'All'
-        ? valuationCategories
-        : valuationCategories.filter((c) => c.category === category),
-    [category],
-  )
-
+  // Same catalog as Inventory/Home; costing method only nudges the unit cost basis.
   const factor = costing === 'Weighted avg' ? 0.97 : costing === 'FEFO' ? 1.02 : 1
-  const totalValueB =
-    warehouse === 'All 5'
-      ? (4.21 * factor).toFixed(2)
-      : ((whFiltered[0]?.totalM ?? 1400) / 1000 * factor).toFixed(2)
-  const unitsOnHand =
-    warehouse === 'All 5' ? '38,420' : (whFiltered[0]?.units ?? 12840).toLocaleString('en-US')
+  const scope = warehouse === 'All 5' ? 'All' : warehouse
+  const allWh = useMemo(() => valuationByWarehouse(products, factor), [products, factor])
+  const whFiltered = useMemo(
+    () => (scope === 'All' ? allWh : allWh.filter((w) => w.warehouse === scope)),
+    [allWh, scope],
+  )
+  const categories = useMemo(() => valuationByCategory(products, scope, factor), [products, scope, factor])
+  const catFiltered = useMemo(
+    () => (category === 'All' ? categories : categories.filter((c) => c.category === category)),
+    [categories, category],
+  )
+
+  // KPIs use the same scoping as Inventory (network on-hand for "All"), so totals match that page.
+  const scoped = useMemo(() => abcSplit(products, scope, factor), [products, scope, factor])
+  const totalValue = scoped.value
+  const totalUnits = scoped.units
+  const skuCount = categories.reduce((n, c) => n + c.skus, 0)
+  const valueDelta = pctChange(totalValue, lastWeekFor(scope).value * factor)
+  const [valueNum, valueUnit] = idrLabel(totalValue).replace('IDR ', '').match(/^([\d.]+)(\D*)$/)!.slice(1)
+  const maxValue = Math.max(1, ...allWh.map((w) => w.value))
+  const maxUnits = Math.max(1, ...allWh.map((w) => w.units))
 
   return (
     <>
@@ -109,24 +110,24 @@ export function StockValuation() {
       />
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2">
+      <FilterBar>
         <FilterPill
           label="As of"
           value={asOf}
           icon={icons.calendar}
-          options={['22 Oct 2026', '30 Sep 2026', '31 Aug 2026']}
+          options={[`${rd(0, { year: true })}`, `${rd(-22, { year: true })}`, `${rd(-52, { year: true })}`]}
           onChange={setAsOf}
         />
         <FilterPill
           label="Warehouse"
           value={warehouse}
-          options={['All 5', 'Jakarta', 'Surabaya', 'Semarang', 'Medan', 'Bandung']}
+          options={['All 5', ...WAREHOUSE_NAMES]}
           onChange={setWarehouse}
         />
         <FilterPill
           label="Category"
           value={category}
-          options={['All', 'Material Handling', 'Packaging', 'Safety & PPE', 'Racking & Storage']}
+          options={['All', ...categories.map((c) => c.category)]}
           onChange={setCategory}
         />
         <FilterPill
@@ -141,14 +142,25 @@ export function StockValuation() {
           options={['Warehouse', 'Category']}
           onChange={(v) => setGroupBy(v as typeof groupBy)}
         />
-      </div>
+      </FilterBar>
 
       {/* KPI Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Total stock value', value: totalValueB, unit: 'B', trend: 'up' as const, sub: 'IDR · +6.4% vs 30 Sep' },
-          { label: 'Units on hand', value: unitsOnHand, trend: 'up' as const, sub: 'across 1,248 SKUs' },
-          { label: 'Avg. unit cost', value: costing === 'FIFO' ? '109' : costing === 'FEFO' ? '111' : '106', unit: 'K', sub: 'IDR per unit' },
+          {
+            label: 'Total stock value',
+            value: valueNum,
+            unit: valueUnit,
+            trend: valueDelta >= 0 ? ('up' as const) : ('down' as const),
+            sub: `IDR · ${valueDelta >= 0 ? '+' : ''}${valueDelta.toFixed(1)}% vs last week`,
+          },
+          { label: 'Units on hand', value: totalUnits.toLocaleString('en-US'), sub: `across ${skuCount} SKUs` },
+          {
+            label: 'Avg. unit cost',
+            value: totalUnits ? String(Math.round(totalValue / totalUnits / 1000)) : '0',
+            unit: 'K',
+            sub: 'IDR per unit',
+          },
           { label: 'Slow movers', value: '8.2', unit: '%', trend: 'down' as const, sub: 'of value · aged > 90 days' },
         ].map((k, idx) => (
           <motion.div
@@ -174,7 +186,7 @@ export function StockValuation() {
           <div>
             <h2 className="t-xl text-ink">Value by warehouse</h2>
             <p className="mt-1 t-sm text-ink-3">
-              Stacked by ABC class · {chartMetric === 'Value' ? 'IDR million' : 'total units'}
+              Stacked by ABC class · {chartMetric === 'Value' ? 'stock value' : 'total units'}
             </p>
           </div>
           <div className="flex items-center gap-1 rounded-full border border-line-subtle bg-canvas p-1">
@@ -214,10 +226,12 @@ export function StockValuation() {
 
         <div className="flex flex-col gap-3 pt-1">
           {whFiltered.map((row, idx) => {
-            const maxRef = chartMetric === 'Value' ? 1400 : 12840
-            const totalW = Math.max(12, Math.round(((chartMetric === 'Value' ? row.totalM : row.units) / maxRef) * 100))
-            const aW = Math.round((row.a / row.totalM) * 100)
-            const bW = Math.round((row.b / row.totalM) * 100)
+            const totalW = Math.max(
+              12,
+              Math.round(chartMetric === 'Value' ? (row.value / maxValue) * 100 : (row.units / maxUnits) * 100),
+            )
+            const aW = row.value ? Math.round((row.a / row.value) * 100) : 0
+            const bW = row.value ? Math.round((row.b / row.value) * 100) : 0
             const cW = Math.max(4, 100 - aW - bW)
             return (
               <div key={row.warehouse} className="grid grid-cols-[88px_1fr_84px] items-center gap-3">
@@ -233,7 +247,7 @@ export function StockValuation() {
                   <span className="h-full rounded-md bg-hover" style={{ width: `${cW}%` }} />
                 </motion.div>
                 <span className="text-right t-md font-medium text-ink tabular">
-                  {chartMetric === 'Value' ? row.totalLabel : `${row.units.toLocaleString('en-US')} u`}
+                  {chartMetric === 'Value' ? idrLabel(row.value) : `${row.units.toLocaleString('en-US')} u`}
                 </span>
               </div>
             )
@@ -287,8 +301,8 @@ export function StockValuation() {
                   <td className="px-4 t-md font-medium text-ink">{c.category}</td>
                   <td className="px-4 text-right t-md text-ink tabular">{c.skus}</td>
                   <td className="px-4 text-right t-md text-ink tabular">{c.units.toLocaleString('en-US')}</td>
-                  <td className="px-4 text-right t-md text-ink tabular">{c.avgCost}</td>
-                  <td className="px-4 text-right t-md font-medium text-ink tabular">{c.value}</td>
+                  <td className="px-4 text-right t-md text-ink tabular">{idrLabel(c.avgCost)}</td>
+                  <td className="px-4 text-right t-md font-medium text-ink tabular">{idrLabel(c.value)}</td>
                   <td className="px-4">
                     <div className="flex flex-col gap-1.5">
                       <span className="t-md font-medium text-ink tabular">

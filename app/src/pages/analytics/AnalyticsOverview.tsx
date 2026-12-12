@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatedNumber } from '../../components/ui/AnimatedNumber'
 import { HeaderAction, PageHeader } from '../../components/layout/PageHeader'
@@ -15,7 +16,10 @@ import { easeSoft, fadeUp, pressable, spring, springSnappy, springSoft, stagger 
 import { p6Icons } from '../../lib/phase6Assets'
 import { whIcons } from '../../lib/warehouseAssets'
 import { useStore } from '../../state/store'
+import { abcSplit, idrLabel, scopeProducts, summarizeInventory } from '../../data/metrics'
 import { AnalyticsModuleTabs } from './AnalyticsTabs'
+import { TODAY, addDays, isoWeek, rd } from '../../lib/dates'
+import { useSyncedAgo } from '../../lib/hooks'
 
 const scenarioOptions: readonly AnalyticsScenario[] = [
   'Q3 replenishment review',
@@ -23,47 +27,52 @@ const scenarioOptions: readonly AnalyticsScenario[] = [
   'Supplier delay contingency',
 ]
 
-const periods = ['01 May – 20 Oct', 'Last 90 days', 'This quarter'] as const
+const periods = [`${rd(-174)} – ${rd(0)}`, 'Last 90 days', 'This quarter'] as const
 
 // Dense hairline timeline pulses (165 slots matching Figma Overview timeline 161:14694, null = seasonal gap)
+const PEAK_IDX = 33
+const peakPct = Math.round((PEAK_IDX / 167) * 100)
 const timelinePulses: (number | null)[] = Array.from({ length: 168 }, (_, i) => {
   if ((i >= 15 && i <= 19) || (i >= 38 && i <= 42) || (i >= 117 && i <= 121) || (i >= 131 && i <= 143) || (i >= 151 && i <= 155)) {
     return null
   }
-  if (i === 33) return 68
+  if (i === PEAK_IDX) return 68
   const base = 26 + ((i * 19 + (i % 7) * 11) % 34) + (i % 5 === 0 ? 12 : 0)
   return Math.min(64, base)
 })
+const LAST_PULSE = [...timelinePulses].reverse().find((h): h is number => h !== null) ?? 1
 
 // Exact Figma 24-column heights for 3 stacked Stock Flow bands (On hand / Inbound / Outbound)
 const figmaBarCols = [
-  { date: '01 Jul', onHand: 40, inbound: 68, outbound: 28, ohVal: 512, inVal: 184, outVal: 68 },
-  { date: '04 Jul', onHand: 34, inbound: 50, outbound: 36, ohVal: 468, inVal: 142, outVal: 86 },
-  { date: '07 Jul', onHand: 68, inbound: 32, outbound: 46, ohVal: 718, inVal: 112, outVal: 108 },
-  { date: '10 Jul', onHand: 42, inbound: 32, outbound: 58, ohVal: 540, inVal: 108, outVal: 134 },
-  { date: '14 Jul', onHand: 56, inbound: 66, outbound: 48, ohVal: 642, inVal: 178, outVal: 114 },
-  { date: '17 Jul', onHand: 36, inbound: 32, outbound: 58, ohVal: 492, inVal: 116, outVal: 132 },
-  { date: '21 Jul', onHand: 70, inbound: 56, outbound: 68, ohVal: 760, inVal: 162, outVal: 158 },
-  { date: '25 Jul', onHand: 44, inbound: 52, outbound: 64, ohVal: 576, inVal: 150, outVal: 148 },
-  { date: '30 Jul', onHand: 42, inbound: 40, outbound: 32, ohVal: 560, inVal: 134, outVal: 82 },
-  { date: '03 – 09 Aug', onHand: 48, inbound: 62, outbound: 30, ohVal: 742, inVal: 128, outVal: 96 },
-  { date: '12 Aug', onHand: 70, inbound: 26, outbound: 54, ohVal: 790, inVal: 94, outVal: 124 },
-  { date: '16 Aug', onHand: 58, inbound: 28, outbound: 36, ohVal: 684, inVal: 98, outVal: 90 },
-  { date: '20 Aug', onHand: 42, inbound: 70, outbound: 60, ohVal: 548, inVal: 186, outVal: 138 },
-  { date: '24 Aug', onHand: 54, inbound: 56, outbound: 38, ohVal: 636, inVal: 158, outVal: 94 },
-  { date: '28 Aug', onHand: 58, inbound: 62, outbound: 40, ohVal: 668, inVal: 168, outVal: 98 },
-  { date: '02 Sep', onHand: 24, inbound: 52, outbound: 32, ohVal: 410, inVal: 148, outVal: 80 },
-  { date: '06 Sep', onHand: 68, inbound: 70, outbound: 36, ohVal: 754, inVal: 192, outVal: 88 },
-  { date: '10 Sep', onHand: 60, inbound: 70, outbound: 66, ohVal: 696, inVal: 190, outVal: 152 },
-  { date: '14 Sep', onHand: 66, inbound: 30, outbound: 66, ohVal: 734, inVal: 102, outVal: 150 },
-  { date: '18 Sep', onHand: 32, inbound: 34, outbound: 68, ohVal: 454, inVal: 118, outVal: 156 },
-  { date: '22 Sep', onHand: 36, inbound: 68, outbound: 36, ohVal: 486, inVal: 182, outVal: 86 },
-  { date: '26 Sep', onHand: 40, inbound: 70, outbound: 36, ohVal: 528, inVal: 188, outVal: 88 },
-  { date: '30 Sep', onHand: 64, inbound: 70, outbound: 60, ohVal: 720, inVal: 194, outVal: 136 },
-  { date: '04 Oct', onHand: 54, inbound: 32, outbound: 68, ohVal: 648, inVal: 106, outVal: 154 },
+  { date: `${rd(-113)}`, onHand: 40, inbound: 68, outbound: 28, ohVal: 512, inVal: 184, outVal: 68 },
+  { date: `${rd(-110)}`, onHand: 34, inbound: 50, outbound: 36, ohVal: 468, inVal: 142, outVal: 86 },
+  { date: `${rd(-107)}`, onHand: 68, inbound: 32, outbound: 46, ohVal: 718, inVal: 112, outVal: 108 },
+  { date: `${rd(-104)}`, onHand: 42, inbound: 32, outbound: 58, ohVal: 540, inVal: 108, outVal: 134 },
+  { date: `${rd(-100)}`, onHand: 56, inbound: 66, outbound: 48, ohVal: 642, inVal: 178, outVal: 114 },
+  { date: `${rd(-97)}`, onHand: 36, inbound: 32, outbound: 58, ohVal: 492, inVal: 116, outVal: 132 },
+  { date: `${rd(-93)}`, onHand: 70, inbound: 56, outbound: 68, ohVal: 760, inVal: 162, outVal: 158 },
+  { date: `${rd(-89)}`, onHand: 44, inbound: 52, outbound: 64, ohVal: 576, inVal: 150, outVal: 148 },
+  { date: `${rd(-84)}`, onHand: 42, inbound: 40, outbound: 32, ohVal: 560, inVal: 134, outVal: 82 },
+  { date: `03 – ${rd(-74)}`, onHand: 48, inbound: 62, outbound: 30, ohVal: 742, inVal: 128, outVal: 96 },
+  { date: `${rd(-71)}`, onHand: 70, inbound: 26, outbound: 54, ohVal: 790, inVal: 94, outVal: 124 },
+  { date: `${rd(-67)}`, onHand: 58, inbound: 28, outbound: 36, ohVal: 684, inVal: 98, outVal: 90 },
+  { date: `${rd(-63)}`, onHand: 42, inbound: 70, outbound: 60, ohVal: 548, inVal: 186, outVal: 138 },
+  { date: `${rd(-59)}`, onHand: 54, inbound: 56, outbound: 38, ohVal: 636, inVal: 158, outVal: 94 },
+  { date: `${rd(-55)}`, onHand: 58, inbound: 62, outbound: 40, ohVal: 668, inVal: 168, outVal: 98 },
+  { date: `${rd(-50)}`, onHand: 24, inbound: 52, outbound: 32, ohVal: 410, inVal: 148, outVal: 80 },
+  { date: `${rd(-46)}`, onHand: 68, inbound: 70, outbound: 36, ohVal: 754, inVal: 192, outVal: 88 },
+  { date: `${rd(-42)}`, onHand: 60, inbound: 70, outbound: 66, ohVal: 696, inVal: 190, outVal: 152 },
+  { date: `${rd(-38)}`, onHand: 66, inbound: 30, outbound: 66, ohVal: 734, inVal: 102, outVal: 150 },
+  { date: `${rd(-34)}`, onHand: 32, inbound: 34, outbound: 68, ohVal: 454, inVal: 118, outVal: 156 },
+  { date: `${rd(-30)}`, onHand: 36, inbound: 68, outbound: 36, ohVal: 486, inVal: 182, outVal: 86 },
+  { date: `${rd(-26)}`, onHand: 40, inbound: 70, outbound: 36, ohVal: 528, inVal: 188, outVal: 88 },
+  { date: `${rd(-22)}`, onHand: 64, inbound: 70, outbound: 60, ohVal: 720, inVal: 194, outVal: 136 },
+  { date: `${rd(-18)}`, onHand: 54, inbound: 32, outbound: 68, ohVal: 648, inVal: 106, outVal: 154 },
 ] as const
 
-const weekAxisLabels = ['W27', 'W28', 'W29', 'W30', 'W31', 'W32', 'W33', 'W34', 'W35', 'W36', 'W37', 'W38'] as const
+// One label per two stock-flow columns, taken from that column's own date.
+const STOCK_FLOW_OFFSETS = [-113, -110, -107, -104, -100, -97, -93, -89, -84, -71, -67, -63, -59, -55, -50, -46, -42, -38, -34, -30, -26, -22, -18]
+const weekAxisLabels = Array.from({ length: 12 }, (_, i) => `W${isoWeek(addDays(TODAY, STOCK_FLOW_OFFSETS[i * 2]))}`)
 
 const skuTreeItems = [
   'SKU-SF-500-014',
@@ -122,9 +131,11 @@ const seriesRowsMeta: SeriesRowMeta[] = [
 export function AnalyticsOverview() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { reorderSuggestions, showToast } = useStore()
+  const { reorderSuggestions, showToast, products } = useStore()
   const scenarioSectionRef = useRef<HTMLDivElement>(null)
   const zoomDropdownRef = useRef<HTMLDivElement>(null)
+  const zoomMenuRef = useRef<HTMLDivElement>(null)
+  const [zoomMenuPos, setZoomMenuPos] = useState<CSSProperties>({})
   const timelineTrackRef = useRef<HTMLDivElement>(null)
   const [timelineDragging, setTimelineDragging] = useState(false)
 
@@ -134,9 +145,25 @@ export function AnalyticsOverview() {
 
   const [scenario, setScenario] = useState<AnalyticsScenario>(scenarioOptions[0])
   const [period, setPeriod] = useState<string>(periods[0])
+  const synced = useSyncedAgo()
   const [bannerDismissed, setBannerDismissed] = useState(false)
   const [timelineExpanded, setTimelineExpanded] = useState(true)
   const [treeWarehouse, setTreeWarehouse] = useState('All warehouses')
+  // Stock value figures come from the same catalog as Home/Inventory, scoped to the selected warehouse.
+  const valueScope = treeWarehouse === 'All warehouses' ? 'All' : treeWarehouse.replace(/ Warehouse$/, '')
+  const stockValue = useMemo(
+    () => summarizeInventory(scopeProducts(products, valueScope), valueScope).value,
+    [products, valueScope],
+  )
+  const abc = useMemo(() => {
+    const split = abcSplit(products, valueScope)
+    const t = split.value || 1
+    const pa = Math.round((split.a / t) * 100)
+    const pb = Math.round((split.b / t) * 100)
+    return { ...split, pa, pb, pc: Math.max(0, 100 - pa - pb) }
+  }, [products, valueScope])
+  // Peak bar vs the latest bar in the pulse series scales today's value into the window's peak.
+  const peakValue = stockValue * (timelinePulses[PEAK_IDX]! / LAST_PULSE)
   const [treeSearch, setTreeSearch] = useState('')
   const [selectedNode, setSelectedNode] = useState<'A-01' | 'A-02' | 'A-03'>('A-03')
   const [semarangOpen, setSemarangOpen] = useState(true)
@@ -166,21 +193,36 @@ export function AnalyticsOverview() {
     }
   }, [focusScenarios])
 
+  // Zoom menu is portalled with fixed positioning so the sideways-scrolling
+  // toolbar can't clip it; anchor it under the trigger's right edge.
+  useLayoutEffect(() => {
+    if (!zoomMenuOpen || !zoomDropdownRef.current) return
+    const r = zoomDropdownRef.current.getBoundingClientRect()
+    const right = Math.min(window.innerWidth - r.right, window.innerWidth - 192 - 16)
+    setZoomMenuPos({ top: r.bottom + 8, right: Math.max(16, right) })
+  }, [zoomMenuOpen])
+
   useEffect(() => {
     if (!zoomMenuOpen) return
+    const inside = (t: EventTarget | null) =>
+      !!t && (zoomDropdownRef.current?.contains(t as Node) || zoomMenuRef.current?.contains(t as Node))
     function onPointerDown(e: MouseEvent) {
-      if (zoomDropdownRef.current && !zoomDropdownRef.current.contains(e.target as Node)) {
-        setZoomMenuOpen(false)
-      }
+      if (!inside(e.target)) setZoomMenuOpen(false)
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') setZoomMenuOpen(false)
     }
+    const onScroll = (e: Event) => !inside(e.target) && setZoomMenuOpen(false)
+    const onResize = () => setZoomMenuOpen(false)
     window.addEventListener('mousedown', onPointerDown)
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('mousedown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
     }
   }, [zoomMenuOpen])
 
@@ -284,7 +326,7 @@ export function AnalyticsOverview() {
         description={
           view === 'empty'
             ? 'Not enough history yet'
-            : `All warehouses · ${period} 2026 · synced 2 min ago`
+            : `All warehouses · ${period} ${TODAY.getFullYear()} · ${synced}`
         }
         actions={
           view === 'empty' ? null : (
@@ -336,7 +378,7 @@ export function AnalyticsOverview() {
       )}
 
       <AnalyticsModuleTabs
-        reorderCount={reorderSuggestions.length + 6}
+        reorderCount={reorderSuggestions.length}
         scenarioActive={focusScenarios}
         onSelectScenarioTab={() => scenarioSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
       />
@@ -417,27 +459,28 @@ export function AnalyticsOverview() {
 
                     <div className="relative mt-4 pt-9">
                       <motion.div
-                        initial={{ opacity: 0, y: -6, scale: 0.92 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        initial={{ opacity: 0, y: -6, scale: 0.92, x: `-${peakPct}%` }}
+                        animate={{ opacity: 1, y: 0, scale: 1, x: `-${peakPct}%` }}
                         transition={{ ...spring, delay: 0.25 }}
-                        className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-full bg-inverse px-3.5 py-1 t-sm font-medium whitespace-nowrap text-white shadow-sm"
-                        style={{ left: '20%' }}
+                        /* Shifted by the same % as its position so the pill stays inside the card. */
+                        className="pointer-events-none absolute top-0 rounded-full bg-inverse px-3.5 py-1 t-sm font-medium whitespace-nowrap text-white shadow-sm"
+                        style={{ left: `${peakPct}%` }}
                       >
-                        12 Jun · peak IDR 3.1B
+                        {rd(Math.round(-174 + (peakPct / 100) * 174))} · peak {idrLabel(peakValue)}
                       </motion.div>
 
                       <motion.div
                         animate={{ height: timelineExpanded ? 88 : 56 }}
                         transition={springSoft}
-                        className="flex w-full items-end gap-[2px] overflow-hidden"
+                        className="flex w-full items-end gap-px overflow-hidden sm:gap-[2px]"
                       >
                         {timelinePulses.map((h, i) => {
                           if (h === null) {
-                            return <span key={i} className="min-w-[2px] flex-1" aria-hidden="true" />
+                            return <span key={i} className="min-w-0 flex-1 sm:min-w-[2px]" aria-hidden="true" />
                           }
                           const pct = (i / (timelinePulses.length - 1)) * 100
                           const inRange = pct >= rangeStart && pct <= rangeEnd
-                          const isPeak = i === 33
+                          const isPeak = i === PEAK_IDX
                           const barPx = timelineExpanded ? Math.round(h * 1.15) : Math.round(h * 0.72)
                           return (
                             <motion.span
@@ -449,7 +492,7 @@ export function AnalyticsOverview() {
                                 height: springSoft,
                               }}
                               style={{ transformOrigin: 'bottom' }}
-                              className={`min-w-[2px] flex-1 rounded-full transition-colors duration-200 ${
+                              className={`min-w-0 flex-1 rounded-full transition-colors duration-200 sm:min-w-[2px] ${
                                 isPeak ? 'bg-ink' : inRange ? 'bg-[#a8afaa]' : 'bg-[#e3e6e4]'
                               }`}
                             />
@@ -504,8 +547,10 @@ export function AnalyticsOverview() {
                       </div>
 
                       <div className="mt-2 flex items-center justify-between t-sm text-ink-3 tabular">
-                        {['1 May 2026', '1 Jun', '1 Jul', '1 Aug', '1 Sep', '1 Oct', '20 Oct 2026'].map((d) => (
-                          <span key={d}>{d}</span>
+                        {[`${rd(-174, { year: true })}`, `${rd(-143)}`, `${rd(-113)}`, `${rd(-82)}`, `${rd(-51)}`, `${rd(-21)}`, `${rd(0, { year: true })}`].map((d, i) => (
+                          <span key={d} className={i % 3 ? 'max-sm:hidden' : ''}>
+                            {d}
+                          </span>
                         ))}
                       </div>
                     </div>
@@ -741,7 +786,8 @@ export function AnalyticsOverview() {
                 {/* Stock flow Header Toolbar (161:15040) */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="t-h5 font-normal text-ink">Stock flow</h2>
-                  <div className="flex flex-wrap items-center gap-2">
+                  {/* Mobile: one row that scrolls sideways. sm+: wraps as before. */}
+                  <div className="no-scrollbar -my-1 flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1 whitespace-nowrap *:shrink-0 sm:my-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:py-0">
                     <FilterPill
                       label=""
                       value={chartType}
@@ -784,14 +830,17 @@ export function AnalyticsOverview() {
                         />
                       </motion.button>
 
+                      {createPortal(
                       <AnimatePresence>
                         {zoomMenuOpen && (
                           <motion.div
+                            ref={zoomMenuRef}
+                            style={{ ...zoomMenuPos, transformOrigin: 'top right' }}
                             initial={{ opacity: 0, scale: 0.96, y: -4 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.96, y: -4 }}
                             transition={springSnappy}
-                            className="absolute top-full right-0 z-30 mt-2 flex w-48 flex-col gap-1 rounded-2xl border border-line-subtle bg-surface p-1.5 shadow-[0_14px_36px_-4px_rgb(18_22_20/0.16)] ring-1 ring-black/[0.04]"
+                            className="fixed z-[60] flex w-48 flex-col gap-1 rounded-2xl border border-line-subtle bg-surface p-1.5 shadow-[0_14px_36px_-4px_rgb(18_22_20/0.16)] ring-1 ring-black/[0.04]"
                           >
                             <button
                               type="button"
@@ -828,7 +877,9 @@ export function AnalyticsOverview() {
                             </button>
                           </motion.div>
                         )}
-                      </AnimatePresence>
+                      </AnimatePresence>,
+                        document.body,
+                      )}
                     </div>
 
                     <motion.button
@@ -878,7 +929,7 @@ export function AnalyticsOverview() {
 
                 {/* Figma 3-Band Stock Flow Plot (161:15063) */}
                 <div className="relative mt-14">
-                  <div className="relative grid grid-cols-[36px_1fr] gap-3">
+                  <div className="relative grid grid-cols-[36px_minmax(0,1fr)] gap-3">
                     {/* 3 Stacked Y-axis bands matching 900/0, 400/0, 200/0 */}
                     <div className="flex h-[336px] flex-col justify-between py-1 text-right t-sm text-ink-3 tabular">
                       <div className="flex h-[94px] flex-col justify-between">
@@ -1133,16 +1184,16 @@ export function AnalyticsOverview() {
                   </div>
 
                   {/* X-axis Week Labels (W27 .. W38) */}
-                  <div className="mt-3 grid grid-cols-[36px_1fr] gap-3">
+                  <div className="mt-3 grid grid-cols-[36px_minmax(0,1fr)] gap-3">
                     <span />
-                    <div className="flex items-center justify-between px-2 t-sm text-ink-3 tabular">
+                    <div className="flex min-w-0 items-center justify-between px-0 t-sm text-ink-3 tabular sm:px-2">
                       {weekAxisLabels.map((w, i) => (
                         <button
                           key={w}
                           type="button"
                           onClick={() => setActiveColIdx(Math.min(23, i * 2))}
-                          className={`rounded-md px-1.5 py-0.5 transition-colors hover:bg-canvas hover:text-ink ${
-                            Math.floor(activeColIdx / 2) === i ? 'font-medium text-ink' : ''
+                          className={`rounded-md px-0.5 py-0.5 transition-colors hover:bg-canvas hover:text-ink sm:px-1.5 ${
+                            Math.floor(activeColIdx / 2) === i ? 'font-medium text-ink' : i % 2 ? 'max-sm:hidden' : ''
                           }`}
                         >
                           {w}
@@ -1303,7 +1354,7 @@ export function AnalyticsOverview() {
                           </div>
                           <div>
                             <p className="t-sm text-ink-3">Expected loss</p>
-                            <p className="mt-0.5 t-sm font-medium text-ink tabular">1.3% · 437M</p>
+                            <p className="mt-0.5 t-sm font-medium text-ink tabular">1.3% · {idrLabel(stockValue * 0.013).replace('IDR ', '')}</p>
                           </div>
                         </div>
                       </div>
@@ -1321,7 +1372,7 @@ export function AnalyticsOverview() {
                           </div>
                           <div>
                             <p className="t-sm text-ink-3">Expected loss</p>
-                            <p className="mt-0.5 t-sm font-medium text-ink tabular">3.2% · 1.1B</p>
+                            <p className="mt-0.5 t-sm font-medium text-ink tabular">3.2% · {idrLabel(stockValue * 0.032).replace('IDR ', '')}</p>
                           </div>
                         </div>
                       </div>
@@ -1347,7 +1398,7 @@ export function AnalyticsOverview() {
                     <button
                       type="button"
                       aria-label="Inspect turnover"
-                      onClick={() => navigate('/analytics/valuation')}
+                      onClick={() => navigate('/reports/stock-valuation')}
                       className="group/btn flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas transition-colors duration-300 hover:bg-[#eefac0]"
                     >
                       <img src={icons.arrowRightUp} alt="" className="size-4 transition-transform duration-300 group-hover/btn:rotate-45" />
@@ -1526,7 +1577,7 @@ export function AnalyticsOverview() {
                     <button
                       type="button"
                       aria-label="Inspect ABC analysis"
-                      onClick={() => navigate('/analytics/valuation')}
+                      onClick={() => navigate('/reports/stock-valuation')}
                       className="group/btn flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas transition-colors duration-300 hover:bg-[#eefac0]"
                     >
                       <img src={icons.arrowRightUp} alt="" className="size-4 transition-transform duration-300 group-hover/btn:rotate-45" />
@@ -1536,19 +1587,19 @@ export function AnalyticsOverview() {
                   <div className="grid grid-cols-3 gap-2 tabular">
                     <div className="flex items-baseline gap-1.5">
                       <span className="t-h1 font-light text-ink">
-                        <AnimatedNumber value={312} format={(n) => `${Math.round(n)}`} />
+                        <AnimatedNumber value={abc.na} format={(n) => `${Math.round(n)}`} />
                       </span>
                       <span className="t-sm text-ink-3">A-items</span>
                     </div>
                     <div className="flex items-baseline gap-1.5">
                       <span className="t-h1 font-light text-ink">
-                        <AnimatedNumber value={486} format={(n) => `${Math.round(n)}`} />
+                        <AnimatedNumber value={abc.nb} format={(n) => `${Math.round(n)}`} />
                       </span>
                       <span className="t-sm text-ink-3">B-items</span>
                     </div>
                     <div className="flex items-baseline gap-1.5">
                       <span className="t-h1 font-light text-ink">
-                        <AnimatedNumber value={450} format={(n) => `${Math.round(n)}`} />
+                        <AnimatedNumber value={abc.nc} format={(n) => `${Math.round(n)}`} />
                       </span>
                       <span className="t-sm text-ink-3">C-items</span>
                     </div>
@@ -1556,9 +1607,9 @@ export function AnalyticsOverview() {
 
                   <div>
                     <div className="mb-2 flex items-center t-sm text-ink-3 tabular">
-                      <span style={{ width: '72%' }}>A 72%</span>
-                      <span style={{ width: '20%' }}>B 20%</span>
-                      <span style={{ width: '8%' }}>C 8%</span>
+                      <span style={{ width: `${abc.pa}%` }}>A {abc.pa}%</span>
+                      <span style={{ width: `${abc.pb}%` }}>B {abc.pb}%</span>
+                      <span style={{ width: `${abc.pc}%` }}>C {abc.pc}%</span>
                     </div>
                     <motion.div
                       initial={{ scaleX: 0 }}
@@ -1568,17 +1619,17 @@ export function AnalyticsOverview() {
                       style={{ transformOrigin: 'left' }}
                       className="flex h-1.5 gap-1 overflow-hidden rounded-full"
                     >
-                      <span className="rounded-full bg-ink" style={{ width: '72%' }} />
-                      <span className="rounded-full bg-brand-pressed" style={{ width: '20%' }} />
-                      <span className="rounded-full bg-line-strong" style={{ width: '8%' }} />
+                      <span className="rounded-full bg-ink" style={{ width: `${abc.pa}%` }} />
+                      <span className="rounded-full bg-brand-pressed" style={{ width: `${abc.pb}%` }} />
+                      <span className="rounded-full bg-line-strong" style={{ width: `${abc.pc}%` }} />
                     </motion.div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { val: 'IDR 1.79B', sub: 'A · fast movers', dot: 'bg-ink' },
-                      { val: 'IDR 496M', sub: 'B · steady movers', dot: 'bg-brand-pressed' },
-                      { val: 'IDR 198M', sub: 'C · slow movers', dot: 'bg-line-strong' },
+                      { val: idrLabel(abc.a), sub: 'A · fast movers', dot: 'bg-ink' },
+                      { val: idrLabel(abc.b), sub: 'B · steady movers', dot: 'bg-brand-pressed' },
+                      { val: idrLabel(abc.c), sub: 'C · slow movers', dot: 'bg-line-strong' },
                     ].map((b) => (
                       <div key={b.sub} className="rounded-2xl bg-canvas p-3">
                         <div className="flex items-center justify-between gap-1">

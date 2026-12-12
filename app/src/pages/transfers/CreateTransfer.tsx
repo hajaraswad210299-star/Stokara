@@ -18,6 +18,7 @@ import { spring } from '../../lib/motion'
 import { trIcons } from '../../lib/transferAssets'
 import { useStore } from '../../state/store'
 import { AddItemsDrawer } from './AddItemsDrawer'
+import { rd } from '../../lib/dates'
 
 const carriers = ['Internal fleet · CDD box', 'Internal fleet · Wingbox', '3PL · Nusajaya Cargo']
 const priorities: TransferPriority[] = ['Normal', 'Urgent', 'Scheduled']
@@ -39,7 +40,7 @@ export function CreateTransfer() {
   const [toWh, setToWh] = useState<string>(
     initTo && fallbackNames.some((n) => n === initTo) && initTo !== initFrom ? initTo : 'Semarang',
   )
-  const [shipDate, setShipDate] = useState('23 Oct 2026 · 08:00')
+  const [shipDate, setShipDate] = useState(`${rd(1, { year: true })} · 08:00`)
   const [carrier, setCarrier] = useState(carriers[0])
   const [priority, setPriority] = useState<TransferPriority>('Normal')
   const [note, setNote] = useState('')
@@ -399,7 +400,7 @@ export function CreateTransfer() {
                 ['Est. value', formatCompactIdr(totalValue)],
                 ['Est. weight', `${totalWeight} kg`],
                 ['Distance', '348 km'],
-                ['Est. arrival', '23 Oct, 14:00'],
+                ['Est. arrival', `${rd(1)}, 14:00`],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between t-md">
                   <span className="text-ink-3">{k}</span>

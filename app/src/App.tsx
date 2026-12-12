@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { ModernCursor } from './components/global/ModernCursor'
 import { AppShell } from './components/layout/AppShell'
+import { Login } from './pages/auth/Login'
 import { AnalyticsOverview } from './pages/analytics/AnalyticsOverview'
 import { DemandForecast } from './pages/analytics/DemandForecast'
 import { ReorderSuggestions } from './pages/analytics/ReorderSuggestions'
@@ -23,9 +24,11 @@ import { TransferDetail } from './pages/transfers/TransferDetail'
 import { Transfers } from './pages/transfers/Transfers'
 import { WarehouseDetail } from './pages/warehouses/WarehouseDetail'
 import { Warehouses } from './pages/warehouses/Warehouses'
+import { AuthProvider } from './state/auth'
 import { StoreProvider } from './state/store'
 
 const router = createBrowserRouter([
+  { path: '/login', element: <Login /> },
   {
     element: <AppShell />,
     children: [
@@ -57,10 +60,12 @@ const router = createBrowserRouter([
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <StoreProvider>
-        <RouterProvider router={router} />
-        <ModernCursor />
-      </StoreProvider>
+      <AuthProvider>
+        <StoreProvider>
+          <RouterProvider router={router} />
+          <ModernCursor />
+        </StoreProvider>
+      </AuthProvider>
     </MotionConfig>
   )
 }

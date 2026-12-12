@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { FilterPill, SearchBar, TabPills } from '../../components/ui/Pills'
 import { StatusBadge, StockBar, statusMeta } from '../../components/ui/Stock'
 import { Cell, HeaderCell, ProductCell } from '../../components/ui/Table'
+import { scopeProducts } from '../../data/metrics'
 import { movements, pendingPOs, statusOf, type Product } from '../../data/mock'
 import { icons } from '../../lib/assets'
 import { fmt, fmtSigned } from '../../lib/format'
@@ -82,7 +83,7 @@ export function LowStockPanel({
   const [status, setStatus] = useState<StatusFilter>('All statuses')
 
   const activeProducts = useMemo(
-    () => products.filter((p) => p.status === 'active' && (warehouseFilter === 'All' || p.warehouse === warehouseFilter)),
+    () => scopeProducts(products, warehouseFilter).filter((p) => p.status === 'active'),
     [products, warehouseFilter],
   )
   const attention = activeProducts.filter((p) => statusOf(p) !== 'in').length

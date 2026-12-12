@@ -1,3 +1,4 @@
+import { rd } from '../lib/dates'
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { initialCatalog, type CatalogProduct, type ProductMovement, type WarehouseName } from '../data/inventory'
 import { activities as seedActivities, type Activity } from '../data/mock'
@@ -598,7 +599,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toDock: `${shortTo} · Dock 2`,
       routeMeta: input.carrier,
       shippedAt: input.asDraft ? 'Not scheduled' : `Scheduled ${input.shipDate}`,
-      eta: '23 Oct, 14:00',
+      eta: `${rd(1)}, 14:00`,
       etaSub: input.asDraft ? 'draft' : 'in 26h',
       status,
       priority: input.priority,
@@ -873,7 +874,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       currency: input.currency,
       minOrder: input.minOrder,
       taxId: input.taxId.trim(),
-      contractUntil: 'until 31 Dec 2026',
+      contractUntil: `until ${rd(70, { year: true })}`,
       verifiedTax: true,
       monthlySpend2026: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       monthlySpend2025: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -962,7 +963,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       expectedDate: input.expectedDate.replace(/,?\s*2026$/, ''),
       expectedSub: status === 'draft' ? 'draft' : status === 'awaiting_approval' ? 'not sent' : `in ${supplier.leadTimeDays} days`,
       paymentTerms: supplier.paymentTerms,
-      dueDateLabel: 'due 30 Nov',
+      dueDateLabel: `due ${rd(39)}`,
       referenceNote: input.referenceNote,
       note: input.note,
       itemsCountDisplay: input.lines.length,

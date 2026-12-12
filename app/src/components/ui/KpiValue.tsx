@@ -30,16 +30,20 @@ export function KpiValue({
   value,
   unit,
   trend,
+  higherIsBetter = true,
   size = 'large',
   animateCount = false,
 }: {
   value: string
   unit?: string
-  trend?: 'up' | 'down'
+  trend?: 'up' | 'down' | 'flat'
+  /** Polarity: for "smaller is better" metrics (low stock, out of stock, overdue) pass false so a rise reads red. */
+  higherIsBetter?: boolean
   size?: 'hero' | 'large'
   animateCount?: boolean
 }) {
   const hero = size === 'hero'
+  const good = trend === 'up' ? higherIsBetter : !higherIsBetter
   return (
     <div className="flex shrink-0 items-start gap-1">
       <AnimatePresence mode="popLayout" initial={false}>
@@ -56,7 +60,7 @@ export function KpiValue({
       </AnimatePresence>
       <div className={`flex w-4 shrink-0 flex-col items-start justify-between overflow-hidden ${hero ? 'h-[72px]' : 'h-14'}`}>
         <span className="t-xl whitespace-nowrap text-ink-2">{unit}</span>
-        {trend && (
+        {trend && trend !== 'flat' && (
           <motion.span
             key={trend}
             className={`relative block h-[10px] w-3 ${trend === 'down' ? 'rotate-180' : ''}`}
@@ -65,7 +69,11 @@ export function KpiValue({
             transition={{ ...springSoft, delay: 0.25 }}
           >
             <span className="absolute top-0 right-[6.7%] bottom-1/4 left-[6.7%]">
-              <img src={trend === 'up' ? invIcons.kpiTrendUp : invIcons.kpiTrendDown} alt="" className="block size-full max-w-none" />
+              <img
+                src={good ? invIcons.kpiTrendUp : invIcons.kpiTrendDown}
+                alt={`${trend === 'up' ? 'Up' : 'Down'} vs last period`}
+                className="block size-full max-w-none"
+              />
             </span>
           </motion.span>
         )}

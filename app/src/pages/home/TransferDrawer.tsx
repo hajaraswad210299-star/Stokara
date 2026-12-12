@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Drawer } from '../../components/ui/Overlay'
-import { transferDetail as t, user } from '../../data/mock'
+import { transferDetail as t } from '../../data/mock'
+import { useCurrentUser } from '../../state/auth'
 import { icons } from '../../lib/assets'
 import { easeSoft, spring, springSnappy, springSoft } from '../../lib/motion'
 
@@ -56,6 +57,7 @@ function Heart({ liked, onToggle }: { liked: boolean; onToggle: () => void }) {
 }
 
 export function TransferDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const user = useCurrentUser()
   const [view, setView] = useState<View>('timeline')
   const [feed, setFeed] = useState(t.feed)
   const [draft, setDraft] = useState('')
@@ -103,11 +105,11 @@ export function TransferDrawer({ open, onClose }: { open: boolean; onClose: () =
         <p className="t-md text-ink-2">{t.summary}</p>
       </motion.div>
 
-      <div className="flex gap-2">
+      <div className="no-scrollbar flex gap-2 overflow-x-auto">
         {t.stages.map((s, i) => (
           <motion.div
             key={s.label}
-            className="relative flex h-28 min-w-px flex-1 flex-col gap-1 overflow-hidden rounded-2xl bg-canvas p-3"
+            className="relative flex h-28 min-w-[120px] flex-1 flex-col gap-1 overflow-hidden rounded-2xl bg-canvas p-3"
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             whileHover={{ y: -2 }}

@@ -5,7 +5,7 @@ import { HeaderAction, PageHeader } from '../../components/layout/PageHeader'
 import { Button, IconButton } from '../../components/ui/Button'
 import { DemoSwitcher, type DemoView } from '../../components/ui/DemoSwitcher'
 import { EmptyState } from '../../components/ui/Feedback'
-import { FilterPill, SearchBar, TabPills } from '../../components/ui/Pills'
+import { FilterPill, SearchBar, TabPills, FilterBar } from '../../components/ui/Pills'
 import { StatusBadge, StockBar, inventoryStatusOf } from '../../components/ui/Stock'
 import { Cell, HeaderCell, Pagination } from '../../components/ui/Table'
 import { Tag } from '../../components/ui/Tag'
@@ -142,7 +142,7 @@ export function ProductDetail() {
         }
       />
 
-      <div className="flex items-start gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <ProductAside
           product={product}
           status={st}
@@ -357,7 +357,7 @@ export function ProductDetail() {
 
                 {tab === 'movements' && (
                   <div className="flex flex-col gap-3 rounded-3xl bg-surface p-4">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <FilterBar>
                       <span className="flex h-10 items-center rounded-full bg-canvas px-4 t-md font-medium text-ink tabular">
                         {filteredMovements.length} Movements
                       </span>
@@ -375,7 +375,7 @@ export function ProductDetail() {
                         onChange={setMovType}
                         align="right"
                       />
-                    </div>
+                    </FilterBar>
                     <div className="flex items-center">
                       <HeaderCell w={110} sort={false}>
                         Date

@@ -1,5 +1,16 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react'
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { icons } from '../../lib/assets'
 import { spring, springSnappy } from '../../lib/motion'
 
@@ -42,18 +53,41 @@ export function FilterPill<T extends string>({
 }) {
   const [open, setOpen] = useState(false)
   const [resolvedAlign, setResolvedAlign] = useState<'left' | 'right'>(align)
+  const [menuPos, setMenuPos] = useState<CSSProperties>({})
   const ref = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
+
+  // The menu is portalled to <body> with fixed positioning so a scrollable
+  // toolbar (overflow-x: auto) can't clip it.
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return
+    const r = ref.current.getBoundingClientRect()
+    setMenuPos(
+      resolvedAlign === 'left'
+        ? { top: r.bottom + 8, left: r.left, minWidth: r.width }
+        : { top: r.bottom + 8, right: window.innerWidth - r.right, minWidth: r.width },
+    )
+  }, [open, resolvedAlign])
 
   useEffect(() => {
     if (!open) return
-    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const inside = (t: EventTarget | null) =>
+      !!t && (ref.current?.contains(t as Node) || menuRef.current?.contains(t as Node))
+    const onDown = (e: PointerEvent) => !inside(e.target) && setOpen(false)
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    // Fixed menus would drift away from their pill: close on outside scroll/resize.
+    const onScroll = (e: Event) => !inside(e.target) && setOpen(false)
+    const onResize = () => setOpen(false)
     window.addEventListener('pointerdown', onDown)
     window.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('pointerdown', onDown)
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
     }
   }, [open])
 
@@ -118,17 +152,17 @@ export function FilterPill<T extends string>({
         />
       </motion.button>
 
+      {createPortal(
       <AnimatePresence>
         {open && options && (
           <motion.div
+            ref={menuRef}
             initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } }}
             transition={spring}
-            style={{ transformOrigin: resolvedAlign === 'left' ? 'top left' : 'top right' }}
-            className={`absolute top-full z-30 mt-2 min-w-full rounded-3xl border-2 border-line-subtle bg-surface p-1.5 shadow-lg ${
-              resolvedAlign === 'left' ? 'left-0' : 'right-0'
-            }`}
+            style={{ ...menuPos, transformOrigin: resolvedAlign === 'left' ? 'top left' : 'top right' }}
+            className="fixed z-[60] rounded-3xl border-2 border-line-subtle bg-surface p-1.5 shadow-lg"
           >
             <ul id={menuId} role="listbox" className={`overflow-y-auto overscroll-contain ${menuMaxHeightClass}`}>
               {options.map((o, i) => (
@@ -158,7 +192,9 @@ export function FilterPill<T extends string>({
             </ul>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+        document.body,
+      )}
     </div>
   )
 }
@@ -178,7 +214,10 @@ export function TabPills<T extends string>({
   const id = useId()
   const trackBg = tone === 'canvas' ? 'bg-canvas' : 'bg-white/50'
   return (
-    <div role="tablist" className={`flex shrink-0 items-start gap-1 overflow-hidden rounded-full p-1 ${trackBg}`}>
+    <div
+      role="tablist"
+      className={`no-scrollbar flex max-w-full shrink-0 items-start gap-1 overflow-x-auto overflow-y-hidden rounded-full p-1 ${trackBg}`}
+    >
       {tabs.map((t) => {
         const active = t.key === value
         return (
@@ -188,7 +227,7 @@ export function TabPills<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(t.key)}
-            className="relative flex min-h-10 items-center gap-2 rounded-full px-5 py-2 whitespace-nowrap"
+            className="relative flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 py-2 whitespace-nowrap sm:px-5"
           >
             {active && <motion.span layoutId={`${id}-pill`} className="absolute inset-0 rounded-full bg-surface" transition={springSnappy} />}
             <span className={`relative t-md transition-colors duration-200 ${active ? 'font-medium text-ink' : 'text-ink-3'}`}>{t.label}</span>
@@ -282,5 +321,27 @@ export function SearchBar({
         ) : null}
       </AnimatePresence>
     </label>
+  )
+}
+
+/**
+ * Toolbar for list pages: count, search and filter pills.
+ * Desktop: one wrapping row. Mobile: search on its own row, every other
+ * control in a single row that scrolls sideways.
+ */
+export function FilterBar({ children, className = '', ...rest }: HTMLMotionProps<'div'> & { children: ReactNode }) {
+  const items = Children.toArray(children)
+  const at = items.findIndex((c) => isValidElement(c) && c.type === SearchBar)
+  const search = at >= 0 ? items[at] : null
+  const before = at >= 0 ? items.slice(0, at) : []
+  const after = at >= 0 ? items.slice(at + 1) : items
+  return (
+    <motion.div {...rest} className={`flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center ${className}`}>
+      {search && <div className="flex min-w-0 sm:min-w-[240px] sm:flex-1">{search}</div>}
+      <div className="no-scrollbar -my-1 flex items-center gap-2 overflow-x-auto py-1 *:shrink-0 sm:contents">
+        {before.length > 0 && <div className="contents sm:*:order-first">{before}</div>}
+        {after}
+      </div>
+    </motion.div>
   )
 }

@@ -1,3 +1,4 @@
+import { weekAxis } from '../../lib/dates'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -30,6 +31,8 @@ export function DemandForecast() {
     })
   }, [query, riskTab])
 
+  const atRiskCount = forecastSkuProfiles.filter((f) => f.daysLeft <= 14).length
+
   const active =
     forecastSkuProfiles.find((f) => f.productId === selectedId) ?? forecastSkuProfiles[0]
 
@@ -48,7 +51,8 @@ export function DemandForecast() {
 
   const weeksLabels =
     granularity === 'Weekly'
-      ? ['W36', 'W37', 'W38', 'W39', 'W40', 'W41', 'W42', 'W43', 'W44', 'W45', 'W46', 'W47', 'W48', 'W49', 'W50', 'W51']
+      ? // 7 weeks of history, the current week, then 8 forecast weeks (matches "Next 8 weeks").
+        weekAxis(-7, 16)
       : ['D1', 'D3', 'D5', 'D7', 'D9', 'D11', 'D13', 'D15', 'D17', 'D19', 'D21', 'D23', 'D25', 'D27', 'D29', 'D31']
 
   const histPath = historyY
@@ -99,7 +103,7 @@ export function DemandForecast() {
         }
       />
 
-      <AnalyticsModuleTabs reorderCount={reorderSuggestions.length + 6} />
+      <AnalyticsModuleTabs reorderCount={reorderSuggestions.length} />
 
       <motion.div
         variants={stagger(0.06, 0.04)}
@@ -118,14 +122,14 @@ export function DemandForecast() {
                 onClick={() => setRiskTab('at_risk')}
                 className={riskTab === 'at_risk' ? 'font-medium text-ink' : 'text-ink-3 hover:text-ink'}
               >
-                At risk <span className="ml-1 tabular">14</span>
+                At risk <span className="ml-1 tabular">{atRiskCount}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setRiskTab('all')}
                 className={riskTab === 'all' ? 'font-medium text-ink' : 'text-ink-3 hover:text-ink'}
               >
-                All <span className="ml-1 tabular">1,248</span>
+                All <span className="ml-1 tabular">{forecastSkuProfiles.length}</span>
               </button>
             </div>
 
@@ -359,8 +363,10 @@ export function DemandForecast() {
                 </div>
 
                 <div className="mt-2 flex items-center justify-between t-sm text-ink-3 tabular">
-                  {weeksLabels.map((w) => (
-                    <span key={w}>{w}</span>
+                  {weeksLabels.map((w, i) => (
+                    <span key={w} className={i % 2 ? 'max-sm:hidden' : ''}>
+                      {w}
+                    </span>
                   ))}
                 </div>
               </motion.div>

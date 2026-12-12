@@ -7,7 +7,7 @@ import { Card } from '../../components/ui/Card'
 import { DemoSwitcher, type DemoView } from '../../components/ui/DemoSwitcher'
 import { AlertBanner, EmptyState } from '../../components/ui/Feedback'
 import { KpiValue } from '../../components/ui/KpiValue'
-import { CountPill, FilterPill, SearchBar, TabPills } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, TabPills, FilterBar } from '../../components/ui/Pills'
 import { SegmentedBar } from '../../components/ui/Stock'
 import { HeaderCell, Pagination, TableCheckbox } from '../../components/ui/Table'
 import { supplierStatusMeta, type SupplierRecord, type SupplierStatus } from '../../data/suppliers'
@@ -17,6 +17,7 @@ import { poIcons } from '../../lib/poAssets'
 import { supIcons } from '../../lib/supplierAssets'
 import { useStore } from '../../state/store'
 import { AddSupplierDrawer } from './AddSupplierDrawer'
+import { OPEN_PO_STATUSES } from '../../data/purchaseOrders'
 
 type TabId = 'all' | 'preferred' | 'active' | 'on_hold' | 'blocked'
 type SortKey = 'spend' | 'onTime' | 'leadTime' | 'rating'
@@ -72,13 +73,13 @@ export function Suppliers() {
     setSearchParams(searchParams, { replace: true })
   }
 
-  const extraCount = Math.max(0, suppliers.length - 10)
+  const countBy = (st: string) => suppliers.filter((s) => s.status === st).length
   const counts = {
-    all: 42 + extraCount,
-    preferred: 12 + suppliers.filter((s) => s.status === 'preferred').length - 3,
-    active: 26 + suppliers.filter((s) => s.status === 'active').length - 5,
-    on_hold: 3 + suppliers.filter((s) => s.status === 'on_hold').length - 1,
-    blocked: 1 + suppliers.filter((s) => s.status === 'blocked').length - 1,
+    all: suppliers.length,
+    preferred: countBy('preferred'),
+    active: countBy('active'),
+    on_hold: countBy('on_hold'),
+    blocked: countBy('blocked'),
   }
 
   const tabs = [
@@ -125,7 +126,7 @@ export function Suppliers() {
 
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const openOrdersTotal = 39 + Math.max(0, purchaseOrders.length - 18)
+  const openOrdersTotal = purchaseOrders.filter((p) => OPEN_PO_STATUSES.includes(p.status)).length
 
   function toggleSort(nextLabel: SortLabel) {
     if (sortLabel === nextLabel) {
@@ -174,7 +175,7 @@ export function Suppliers() {
 
  icon={view === 'empty' ? icons.exportDisabled : poIcons.exportIcon}
  disabled={view === 'empty'}
- onClick={() => showToast({ message: 'Supplier CSV import ready — 42 records synced' })}
+ onClick={() => showToast({ message: `Supplier CSV import ready — ${suppliers.length} records synced` })}
               >
                 {view === 'empty' ? 'Import CSV' : 'Import'}
               </Button>
@@ -243,7 +244,7 @@ export function Suppliers() {
 
  onClick={() => {
                       setDemoState('default')
-                      showToast({ message: '42 suppliers imported from CSV' })
+                      showToast({ message: `${suppliers.length} suppliers imported from CSV` })
                     }}
                   >
                     Import CSV
@@ -385,9 +386,9 @@ export function Suppliers() {
             </div>
 
             {/* Toolbar */}
-            <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-2">
+            <FilterBar variants={fadeUp}>
               <CountPill
-                number={String(tab === 'all' && !query && categoryFilter === 'All' && cityFilter === 'All' ? counts.all : filtered.length)}
+                number={String(filtered.length)}
                 unit="Suppliers"
               />
               <SearchBar
@@ -424,7 +425,7 @@ export function Suppliers() {
                 onChange={(v) => toggleSort(v)}
                 align="right"
               />
-            </motion.div>
+            </FilterBar>
 
             {/* Table */}
             <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
@@ -509,11 +510,7 @@ export function Suppliers() {
                 <Pagination
                   page={page}
                   totalPages={totalPages}
-                  totalItems={
-                    tab === 'all' && !query && categoryFilter === 'All' && cityFilter === 'All'
-                      ? counts.all
-                      : filtered.length
-                  }
+                  totalItems={filtered.length}
                   pageSize={pageSize}
                   unitLabel="suppliers"
                   onPageChange={setPage}

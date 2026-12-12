@@ -5,6 +5,7 @@ import { icons } from '../../lib/assets'
 import { g } from '../../lib/globalAssets'
 import { invIcons } from '../../lib/inventoryAssets'
 import { easeSoft, springSnappy } from '../../lib/motion'
+import { TODAY, fmtDay } from '../../lib/dates'
 
 export function Field({
   label,
@@ -516,7 +517,7 @@ function parseDisplayDate(raw: string): Date {
   }
   const fallback = new Date(raw)
   if (!Number.isNaN(fallback.getTime())) return fallback
-  return new Date(2026, 9, 22)
+  return new Date(TODAY)
 }
 
 function formatDisplayDate(d: Date): string {
@@ -549,7 +550,7 @@ export function DatePickerField({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
-  const parsed = parseDisplayDate(value || '22 Oct 2026')
+  const parsed = parseDisplayDate(value || fmtDay(TODAY, { year: true }))
   const [viewYear, setViewYear] = useState(() => parsed.getFullYear())
   const [viewMonth, setViewMonth] = useState(() => parsed.getMonth())
   const [coords, setCoords] = useState<{ top?: number; bottom?: number; left: number; flipUp: boolean }>({
@@ -603,7 +604,7 @@ export function DatePickerField({
 
   function toggleOpen() {
     if (!open) {
-      const d = parseDisplayDate(value || '22 Oct 2026')
+      const d = parseDisplayDate(value || fmtDay(TODAY, { year: true }))
       setViewYear(d.getFullYear())
       setViewMonth(d.getMonth())
     }
@@ -735,17 +736,17 @@ export function DatePickerField({
                   <button
                     type="button"
                     onClick={() => {
-                      onChange(formatDisplayDate(new Date(2026, 9, 22)))
+                      onChange(formatDisplayDate(TODAY))
                       setOpen(false)
                     }}
                     className="rounded-full bg-canvas px-3 py-1.5 t-sm font-medium text-ink transition-colors hover:bg-hover"
                   >
-                    Today (22 Oct)
+                    Today ({fmtDay(TODAY)})
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      const base = parseDisplayDate(value || '22 Oct 2026')
+                      const base = parseDisplayDate(value || fmtDay(TODAY, { year: true }))
                       base.setDate(base.getDate() + 7)
                       onChange(formatDisplayDate(base))
                       setOpen(false)

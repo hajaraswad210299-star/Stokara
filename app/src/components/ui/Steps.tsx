@@ -22,7 +22,7 @@ export function Steps({
   onSelect: (step: number) => void
 }) {
   return (
-    <div className="flex w-[280px] shrink-0 flex-col gap-1 rounded-3xl bg-canvas p-3">
+    <div className="no-scrollbar flex w-full shrink-0 gap-1 overflow-x-auto rounded-3xl bg-canvas p-2 lg:w-[280px] lg:flex-col lg:p-3">
       {items.map((item) => {
         const isCurrent = item.status === 'current'
         const isDone = item.status === 'done'
@@ -35,7 +35,7 @@ export function Steps({
             type="button"
             disabled={!clickable}
             onClick={() => clickable && onSelect(item.id)}
-            className={`relative flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors ${
+            className={`relative flex shrink-0 items-center gap-3 rounded-2xl p-3 text-left transition-colors lg:w-full ${
               isError ? 'bg-err-bg' : clickable && !isCurrent ? 'hover:bg-surface/60' : !clickable ? 'cursor-default' : ''
             }`}
           >
@@ -67,7 +67,7 @@ export function Steps({
                 item.id
               )}
             </motion.span>
-            <div className="relative flex min-w-px flex-1 flex-col">
+            <div className="relative flex min-w-px flex-1 flex-col whitespace-nowrap lg:whitespace-normal">
               <span className={`truncate t-md ${isUpcoming ? 'text-ink-3' : 'font-medium text-ink'}`}>
                 {item.title}
               </span>

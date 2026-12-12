@@ -179,8 +179,8 @@ export function Pagination({
   }
 
   return (
-    <div className="flex items-center gap-4 px-4 py-3">
-      <p className="min-w-px flex-1 t-md text-ink-3 tabular">
+    <div className="flex flex-col items-center gap-3 px-2 py-3 sm:flex-row sm:gap-4 sm:px-4">
+      <p className="min-w-px t-md text-ink-3 tabular sm:flex-1">
         Showing {start}–{end} of {totalItems.toLocaleString()} {unitLabel}
       </p>
       <div className="flex items-center gap-1">

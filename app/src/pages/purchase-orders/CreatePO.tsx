@@ -16,6 +16,7 @@ import { poIcons } from '../../lib/poAssets'
 import { supIcons } from '../../lib/supplierAssets'
 import { trIcons } from '../../lib/transferAssets'
 import { useStore } from '../../state/store'
+import { rd } from '../../lib/dates'
 
 export function CreatePO() {
   const navigate = useNavigate()
@@ -54,7 +55,7 @@ export function CreatePO() {
   const [shipTo, setShipTo] = useState(
     shipToOptions.find((o) => o.includes('Semarang')) ?? shipToOptions[0] ?? 'Semarang Warehouse · Dock 2',
   )
-  const [expectedDate, setExpectedDate] = useState('29 Oct 2026')
+  const [expectedDate, setExpectedDate] = useState(`${rd(7, { year: true })}`)
   const [referenceNote, setReferenceNote] = useState('Reorder · Oct week 4')
   const [ropBannerOpen, setRopBannerOpen] = useState(true)
   const [pickerOpen, setPickerOpen] = useState(false)

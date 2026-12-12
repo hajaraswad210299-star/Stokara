@@ -1,5 +1,6 @@
 import type { WarehouseName } from './inventory'
 import { whIcons } from '../lib/warehouseAssets'
+import { rd } from '../lib/dates'
 
 export type WarehouseType = 'Distribution center' | 'Cold storage' | 'Cross-dock'
 export type WarehouseStatus = 'Active' | 'Maintenance'
@@ -93,10 +94,10 @@ function buildZoneBins(prefix: string, racks: number, targetPct: number, warehou
   const cols = 8
   const total = Math.min(48, racks * cols)
   const sampleSkus: BinSkuItem[] = [
-    { productId: 'p1', sku: 'SKU-SF-500-014', name: 'Stretch Film 500mm', batch: 'B-2410-02', expiry: '15 Oct 2027', qty: 24, unit: 'rolls' },
+    { productId: 'p1', sku: 'SKU-SF-500-014', name: 'Stretch Film 500mm', batch: 'B-2410-02', expiry: `${rd(358, { year: true })}`, qty: 24, unit: 'rolls' },
     { productId: 'p4', sku: 'SKU-FD-HD-002', name: 'Film Dispenser Handle', batch: 'B-2409-18', expiry: '—', qty: 18, unit: 'pcs' },
     { productId: 'p6', sku: 'SKU-CB-403-108', name: 'Carton Box 40×30×30', batch: 'No batch', expiry: '—', qty: 120, unit: 'pcs' },
-    { productId: 'p9', sku: 'SKU-LP-RB-210', name: 'Label Printer Ribbon', batch: 'B-2408-11', expiry: '30 Aug 2027', qty: 36, unit: 'pcs' },
+    { productId: 'p9', sku: 'SKU-LP-RB-210', name: 'Label Printer Ribbon', batch: 'B-2408-11', expiry: `${rd(312, { year: true })}`, qty: 36, unit: 'pcs' },
   ]
   const out: WarehouseBin[] = []
   for (let i = 0; i < total; i++) {

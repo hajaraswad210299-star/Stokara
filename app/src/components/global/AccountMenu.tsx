@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
-import { user } from '../../data/mock'
 import { g } from '../../lib/globalAssets'
 import { easeSoft, spring } from '../../lib/motion'
+import { useAuth, useCurrentUser } from '../../state/auth'
 import { useStore } from '../../state/store'
 import { useUI } from '../../state/ui'
 import { Kbd } from '../ui/Kbd'
@@ -16,6 +16,8 @@ const item = {
 export function AccountMenu() {
   const { layer, close, showShortcuts } = useUI()
   const { showToast } = useStore()
+  const { signOut } = useAuth()
+  const user = useCurrentUser()
   const navigate = useNavigate()
 
   const go = (to: string) => {
@@ -45,7 +47,7 @@ export function AccountMenu() {
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-subtle t-sm font-medium text-ink">{user.initials}</span>
           <span className="flex min-w-px flex-1 flex-col whitespace-nowrap">
             <span className="t-md font-medium text-ink">{user.name}</span>
-            <span className="truncate t-sm text-ink-3">claire@stokara.id · {user.role}</span>
+            <span className="truncate t-sm text-ink-3">{user.email} · {user.role}</span>
           </span>
         </motion.div>
 
@@ -85,7 +87,7 @@ export function AccountMenu() {
           hover={{ x: 2 }}
           onClick={() => {
             close()
-            showToast({ message: 'Signed out — demo session restored' })
+            signOut()
           }}
         />
       </motion.div>

@@ -7,11 +7,11 @@ import { Card } from '../../components/ui/Card'
 import { DemoSwitcher, type DemoView } from '../../components/ui/DemoSwitcher'
 import { AlertBanner, EmptyState } from '../../components/ui/Feedback'
 import { KpiValue } from '../../components/ui/KpiValue'
-import { CountPill, FilterPill, SearchBar, TabPills } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, TabPills, FilterBar } from '../../components/ui/Pills'
 import { SegmentedBar } from '../../components/ui/Stock'
 import { HeaderCell, Pagination, TableCheckbox } from '../../components/ui/Table'
 import { formatCompactIdr } from '../../data/inventory'
-import { calcPoTotal, type POStatus, type PurchaseOrderRecord } from '../../data/purchaseOrders'
+import { OPEN_PO_STATUSES, calcPoTotal, type POStatus, type PurchaseOrderRecord } from '../../data/purchaseOrders'
 import { icons } from '../../lib/assets'
 import { easeSoft, fadeUp, spring, springSnappy, springSoft, stagger } from '../../lib/motion'
 import { poIcons } from '../../lib/poAssets'
@@ -19,6 +19,7 @@ import { useStore } from '../../state/store'
 import { ApprovePOModal } from './ApprovePOModal'
 import { ReceiveGoodsDrawer } from './ReceiveGoodsDrawer'
 import { RejectPOModal } from './RejectPOModal'
+import { rd } from '../../lib/dates'
 
 type TabId = 'all' | 'draft' | 'awaiting_approval' | 'approved' | 'partially_received' | 'received'
 type SortKey = 'ref' | 'items' | 'total' | 'expected'
@@ -86,22 +87,22 @@ export function PurchaseOrders() {
     setSearchParams(searchParams, { replace: true })
   }
 
-  const awaitingSeedDelta = purchaseOrders.filter((p) => p.status === 'awaiting_approval').length - 3
-  const draftDelta = purchaseOrders.filter((p) => p.status === 'draft').length - 2
-  const sentDelta = purchaseOrders.filter((p) => p.status === 'approved').length - 4
-  const partialDelta = purchaseOrders.filter((p) => p.status === 'partially_received').length - 3
-  const receivedDelta = purchaseOrders.filter((p) => p.status === 'received').length - 4
-  const openDelta =
-    purchaseOrders.filter((p) => !['received', 'rejected', 'cancelled'].includes(p.status)).length - 12
-
+  // Counts come straight from the PO list; "All open" is exactly the sum of the open status tabs.
+  const countBy = (st: string) => purchaseOrders.filter((p) => p.status === st).length
+  const openPos = purchaseOrders.filter((p) => OPEN_PO_STATUSES.includes(p.status))
   const displayCounts = {
-    all: Math.max(0, 39 + openDelta),
-    draft: Math.max(0, 4 + draftDelta),
-    awaiting: Math.max(0, 5 + awaitingSeedDelta),
-    sent: Math.max(0, 14 + sentDelta),
-    partial: Math.max(0, 8 + partialDelta),
-    received: Math.max(0, 212 + receivedDelta),
+    all: openPos.length,
+    draft: countBy('draft'),
+    awaiting: countBy('awaiting_approval'),
+    sent: countBy('approved'),
+    partial: countBy('partially_received'),
+    received: countBy('received'),
   }
+  const openValue = openPos.reduce((n, po) => n + calcPoTotal(po), 0)
+  const awaitingValue = purchaseOrders
+    .filter((p) => p.status === 'awaiting_approval')
+    .reduce((n, po) => n + calcPoTotal(po), 0)
+  const fmtM = (n: number) => (n / 1_000_000).toFixed(1)
 
   const tabs = [
     { key: 'all' as const, label: 'All open', count: displayCounts.all },
@@ -125,7 +126,7 @@ export function PurchaseOrders() {
     const q = query.trim().toLowerCase()
     const list = purchaseOrders.filter((po) => {
       if (tab === 'all') {
-        if (po.status === 'received' && po.id !== lastPublishedId) return false
+        if (!OPEN_PO_STATUSES.includes(po.status) && po.id !== lastPublishedId) return false
       } else if (po.status !== tab) {
         return false
       }
@@ -190,7 +191,7 @@ export function PurchaseOrders() {
         description={
           view === 'empty'
             ? 'No purchase orders yet'
-            : `${displayCounts.all} open orders · IDR 284M committed`
+            : `${displayCounts.all} open orders · IDR ${fmtM(openValue)}M committed`
         }
         actions={
           <>
@@ -323,7 +324,7 @@ export function PurchaseOrders() {
                 {
                   title: 'Open value',
                   sub: `${displayCounts.all} open orders`,
-                  val: '284',
+                  val: fmtM(openValue),
                   unit: 'M',
                   trend: 'up' as const,
                   pct: 62,
@@ -339,7 +340,7 @@ export function PurchaseOrders() {
                   val: String(displayCounts.awaiting),
                   pct: 35,
                   tone: 'warn' as const,
-                  foot: 'IDR 38.6M · oldest 2 days',
+                  foot: `IDR ${fmtM(awaitingValue)}M · oldest 2 days`,
                   footCls: 'text-ink-3',
                   aria: 'Filter awaiting approval',
                   onClick: () => setTab('awaiting_approval'),
@@ -350,7 +351,7 @@ export function PurchaseOrders() {
                   val: '6',
                   pct: 32,
                   tone: 'info' as const,
-                  foot: 'Next: PO-2207 on 24 Oct',
+                  foot: `Next: PO-2207 on ${rd(2)}`,
                   footCls: 'text-ink-3',
                   aria: 'Open PO-2207',
                   onClick: () => navigate('/purchase-orders/po-2207'),
@@ -360,6 +361,7 @@ export function PurchaseOrders() {
                   sub: 'Past expected date',
                   val: '2',
                   trend: 'down' as const,
+                  higherIsBetter: false,
                   pct: 10,
                   tone: 'err' as const,
                   foot: 'CV Prima · PT Energi Forklift',
@@ -399,7 +401,7 @@ export function PurchaseOrders() {
                         <img src={icons.arrowRightUp} alt="" className="size-4" />
                       </motion.button>
                     </div>
-                    <KpiValue value={k.val} unit={k.unit} trend={k.trend} animateCount />
+                    <KpiValue value={k.val} unit={k.unit} trend={k.trend} higherIsBetter={k.higherIsBetter ?? true} animateCount />
                     <SegmentedBar pct={k.pct} segments={40} tone={k.tone} />
                     <p className={`t-sm ${k.footCls}`}>{k.foot}</p>
                   </Card>
@@ -408,9 +410,9 @@ export function PurchaseOrders() {
             </div>
 
             {/* Toolbar */}
-            <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-2">
+            <FilterBar variants={fadeUp}>
               <CountPill
-                number={String(tab === 'all' && !query && supplierFilter === 'All' && shipToFilter === 'All' ? displayCounts.all : filtered.length)}
+                number={String(filtered.length)}
                 unit="Orders"
               />
               <SearchBar
@@ -461,7 +463,7 @@ export function PurchaseOrders() {
                 }}
                 align="right"
               />
-            </motion.div>
+            </FilterBar>
 
             {/* Table */}
             <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
@@ -676,11 +678,7 @@ export function PurchaseOrders() {
                 <Pagination
                   page={page}
                   totalPages={totalPages}
-                  totalItems={
-                    tab === 'all' && !query && supplierFilter === 'All' && shipToFilter === 'All'
-                      ? displayCounts.all
-                      : filtered.length
-                  }
+                  totalItems={filtered.length}
                   pageSize={pageSize}
                   unitLabel="open orders"
                   onPageChange={setPage}

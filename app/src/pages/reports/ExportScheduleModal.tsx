@@ -6,6 +6,7 @@ import { Modal } from '../../components/ui/Overlay'
 import { icons } from '../../lib/assets'
 import { p6Icons } from '../../lib/phase6Assets'
 import { useStore } from '../../state/store'
+import { rd } from '../../lib/dates'
 
 type FormatOption = 'PDF' | 'XLSX' | 'CSV'
 
@@ -18,7 +19,7 @@ const formatCards: { id: FormatOption; title: string; sub: string; icon: string 
 export function ExportScheduleModal({
   open,
   reportName = 'Stock valuation',
-  subtitle = 'as of 22 Oct 2026',
+  subtitle = `as of ${rd(0, { year: true })}`,
   onClose,
 }: {
   open: boolean

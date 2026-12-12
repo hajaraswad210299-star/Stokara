@@ -13,15 +13,16 @@ import { trIcons } from '../../lib/transferAssets'
 import { useStore } from '../../state/store'
 import { ReceiveTransferModal } from './ReceiveTransferModal'
 import { ResolveDiscrepancyModal } from './ResolveDiscrepancyModal'
+import { rd } from '../../lib/dates'
 
 // Figma "Tracker Step" (150:716): lime when done, inverse when current, flat when upcoming.
 const trackerSteps: { key: string; label: string; iconDone: string; iconActive: string; time: string }[] = [
-  { key: 'requested', label: 'Requested', iconDone: trIcons.stepFile, iconActive: trIcons.stepFile, time: '20 Oct, 07:40' },
-  { key: 'approved', label: 'Approved', iconDone: trIcons.stepCheck, iconActive: trIcons.stepCheck, time: '20 Oct, 08:02' },
-  { key: 'picked', label: 'Picked', iconDone: trIcons.stepBox, iconActive: trIcons.stepBox, time: '20 Oct, 08:55' },
-  { key: 'shipped', label: 'Shipped', iconDone: trIcons.stepDelivery, iconActive: trIcons.deliveryWhite, time: '20 Oct, 09:10' },
-  { key: 'in_transit', label: 'In transit', iconDone: trIcons.stepDelivery, iconActive: trIcons.deliveryWhite, time: '21 Oct, 18:00' },
-  { key: 'received', label: 'Received', iconDone: trIcons.importDark, iconActive: trIcons.importWhite, time: '22 Oct, 14:20' },
+  { key: 'requested', label: 'Requested', iconDone: trIcons.stepFile, iconActive: trIcons.stepFile, time: `${rd(-2)}, 07:40` },
+  { key: 'approved', label: 'Approved', iconDone: trIcons.stepCheck, iconActive: trIcons.stepCheck, time: `${rd(-2)}, 08:02` },
+  { key: 'picked', label: 'Picked', iconDone: trIcons.stepBox, iconActive: trIcons.stepBox, time: `${rd(-2)}, 08:55` },
+  { key: 'shipped', label: 'Shipped', iconDone: trIcons.stepDelivery, iconActive: trIcons.deliveryWhite, time: `${rd(-2)}, 09:10` },
+  { key: 'in_transit', label: 'In transit', iconDone: trIcons.stepDelivery, iconActive: trIcons.deliveryWhite, time: `${rd(-1)}, 18:00` },
+  { key: 'received', label: 'Received', iconDone: trIcons.importDark, iconActive: trIcons.importWhite, time: `${rd(0)}, 14:20` },
 ]
 
 function stepIndexForStatus(status: TransferStatus): number {
@@ -197,15 +198,15 @@ export function TransferDetail() {
       </AnimatePresence>
 
       <Card className="gap-6">
-        <div className="flex items-center gap-8">
-          <div className="flex w-[280px] shrink-0 flex-col">
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-1 lg:flex-nowrap lg:items-center lg:gap-8">
+          <div className="flex w-[calc(50%-8px)] min-w-0 shrink-0 flex-col lg:w-[280px]">
             <span className="t-sm text-ink-3">From</span>
             <p className="mt-1 t-h5 text-ink">{transfer.fromWarehouse} Warehouse</p>
             <p className="mt-1 t-sm text-ink-3">{transfer.fromDock}</p>
             <p className="mt-1 t-sm font-medium text-ink">{transfer.shippedAt}</p>
           </div>
 
-          <div className="relative h-[120px] min-w-0 flex-1">
+          <div className="relative order-last h-[120px] min-w-0 basis-full lg:order-none lg:basis-auto lg:flex-1">
             <img src={trIcons.routeStart} alt="" className="absolute top-16 left-0 size-4" />
             <img src={trIcons.routeEnd} alt="" className="absolute top-16 right-0 size-4" />
             <div className="absolute top-[70px] right-4 left-4 h-1">
@@ -246,7 +247,7 @@ export function TransferDetail() {
             </p>
           </div>
 
-          <div className="flex w-[280px] shrink-0 flex-col items-end text-right">
+          <div className="flex w-[calc(50%-8px)] min-w-0 shrink-0 flex-col items-end text-right lg:w-[280px]">
             <span className="t-sm text-ink-3">To</span>
             <p className="mt-1 t-h5 text-ink">{transfer.toWarehouse} Warehouse</p>
             <p className="mt-1 t-sm text-ink-3">{transfer.toDock}</p>
@@ -256,13 +257,13 @@ export function TransferDetail() {
           </div>
         </div>
 
-        <div className="flex items-start rounded-2xl bg-canvas p-4">
+        <div className="no-scrollbar flex items-start overflow-x-auto rounded-2xl bg-canvas p-4">
           {trackerSteps.map((st, idx) => {
             const done = stepIdx > idx || (idx === 5 && transfer.status === 'completed')
             const current = !done && stepIdx === idx
             const last = idx === trackerSteps.length - 1
             return (
-              <div key={st.key} className="flex min-w-px flex-1 flex-col gap-3">
+              <div key={st.key} className="flex min-w-[112px] flex-1 flex-col gap-3 lg:min-w-px">
                 <div className="flex items-center gap-2">
                   <motion.span
                     initial={{ scale: 0.6, opacity: 0 }}

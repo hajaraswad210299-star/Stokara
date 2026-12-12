@@ -1,4 +1,5 @@
 import { g } from '../lib/globalAssets'
+import { rd } from '../lib/dates'
 
 /* ── Command palette ─────────────────────────────────────────────── */
 
@@ -85,11 +86,11 @@ export const noticeStyle: Record<NoticeKind, { bg: string; icon: string; tab: 'a
 
 export const notices: Notice[] = [
   { id: 'n1', kind: 'approval', group: 'Today', title: 'PO-2214 needs your approval', text: 'PT Kemasan Jaya · IDR 12.1M · requested by Andi R.', when: '10 min ago', unread: true, action: 'approve' },
-  { id: 'n2', kind: 'alert', group: 'Today', title: 'Stretch Film 500mm will stock out 29 Oct', text: '84 rolls left · 7 days of cover in Surabaya', when: '1 h ago', unread: true, action: 'create-po' },
+  { id: 'n2', kind: 'alert', group: 'Today', title: `Stretch Film 500mm will stock out ${rd(7)}`, text: '84 rolls left · 7 days of cover in Surabaya', when: '1 h ago', unread: true, action: 'create-po' },
   { id: 'n3', kind: 'transfer', group: 'Today', title: 'TR-0182 is 102 km from Semarang', text: 'ETA 14:00 · Dock 2', when: '2 h ago', unread: true },
   { id: 'n4', kind: 'inbound', group: 'Yesterday', title: 'GRN-0093 received at Semarang', text: '60 of 128 units · 4 short', when: 'Yesterday, 16:40', unread: false },
   { id: 'n5', kind: 'team', group: 'Yesterday', title: 'Siti Rahma joined Stokara', text: 'Staff · Surabaya Warehouse', when: 'Yesterday, 09:12', unread: false },
-  { id: 'n6', kind: 'approval', group: 'Earlier', title: 'PO-2211 needs your approval', text: 'CV Plastindo · IDR 4.8M · requested by Dewi K.', when: '18 Oct, 11:05', unread: true, action: 'approve' },
-  { id: 'n7', kind: 'alert', group: 'Earlier', title: 'Packing Tape 48mm dropped below ROP', text: '18 rolls left · ROP 60 in Medan', when: '17 Oct, 15:20', unread: true },
-  { id: 'n8', kind: 'team', group: 'Earlier', title: 'Weekly stock report is ready', text: 'Reports · Week 42', when: '17 Oct, 07:00', unread: false },
+  { id: 'n6', kind: 'approval', group: 'Earlier', title: 'PO-2211 needs your approval', text: 'CV Plastindo · IDR 4.8M · requested by Dewi K.', when: `${rd(-4)}, 11:05`, unread: true, action: 'approve' },
+  { id: 'n7', kind: 'alert', group: 'Earlier', title: 'Packing Tape 48mm dropped below ROP', text: '18 rolls left · ROP 60 in Medan', when: `${rd(-5)}, 15:20`, unread: true },
+  { id: 'n8', kind: 'team', group: 'Earlier', title: 'Weekly stock report is ready', text: 'Reports · Week 42', when: `${rd(-5)}, 07:00`, unread: false },
 ]

@@ -17,6 +17,7 @@ import { whIcons } from '../../lib/warehouseAssets'
 import { useStore } from '../../state/store'
 import { AddWarehouseDrawer } from './AddWarehouseDrawer'
 import { BinDetailDrawer } from './BinDetailDrawer'
+import { rd } from '../../lib/dates'
 
 type DetailTab = 'overview' | 'zones' | 'inventory' | 'docks' | 'team'
 type BinFilterMode = 'all' | 'empty' | 'partial' | 'full' | 'hold'
@@ -45,15 +46,25 @@ export function WarehouseDetail() {
   const [teamQuery, setTeamQuery] = useState('')
   const [hoveredHeat, setHoveredHeat] = useState<{ day: string; hour: number; lvl: number } | null>(null)
 
+  const roster = useMemo(() => {
+    if (!warehouse) return defaultWarehouseTeam
+    return (
+      warehouse.team ??
+      defaultWarehouseTeam.map((m, idx) =>
+        idx === 0 ? { ...m, name: warehouse.manager, initials: warehouse.manager.split(' ').map((n) => n[0]).join('').slice(0, 2) } : m,
+      )
+    )
+  }, [warehouse])
+
   const detailTabs = useMemo(
     () => [
       { key: 'overview' as const, label: 'Overview' },
       { key: 'zones' as const, label: 'Zones & bins', count: warehouse?.zones.length ?? 6 },
       { key: 'inventory' as const, label: 'Inventory', count: warehouse?.skus ?? 0 },
       { key: 'docks' as const, label: 'Docks & schedule', count: warehouse?.docks ?? 0 },
-      { key: 'team' as const, label: 'Team', count: 14 },
+      { key: 'team' as const, label: 'Team', count: roster.length },
     ],
-    [warehouse],
+    [warehouse, roster],
   )
 
   const activeZone: WarehouseZone | undefined = useMemo(
@@ -108,14 +119,10 @@ export function WarehouseDetail() {
   }, [products, warehouse, invQuery])
 
   const teamMembers = useMemo(() => {
-    if (!warehouse) return defaultWarehouseTeam
-    const roster = warehouse.team ?? defaultWarehouseTeam.map((m, idx) =>
-      idx === 0 ? { ...m, name: warehouse.manager, initials: warehouse.manager.split(' ').map((n) => n[0]).join('').slice(0, 2) } : m,
-    )
     const q = teamQuery.trim().toLowerCase()
     if (!q) return roster
     return roster.filter((m) => `${m.name} ${m.role} ${m.zone} ${m.shift}`.toLowerCase().includes(q))
-  }, [warehouse, teamQuery])
+  }, [roster, teamQuery])
 
   if (!warehouse) {
     return (
@@ -336,7 +343,7 @@ export function WarehouseDetail() {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="t-xl text-ink">Docks today</h2>
-                    <p className="mt-1 t-sm text-ink-3">Thu 22 Oct · {warehouse.docks} docks</p>
+                    <p className="mt-1 t-sm text-ink-3">{rd(0, { weekday: true })} · {warehouse.docks} docks</p>
                   </div>
                   <Button variant="soft" size="M" onClick={() => switchTab('docks')}>
                     Schedule
@@ -419,7 +426,7 @@ export function WarehouseDetail() {
                 {warehouse.heatmap.map((row, rIdx) => (
                   <div key={dayNames[rIdx]} className="flex items-center gap-2">
                     <span className="w-8 shrink-0 t-sm text-ink-3">{dayNames[rIdx]}</span>
-                    <div className="flex flex-1 items-center justify-between gap-1">
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-[3px] sm:gap-1">
                       {row.map((lvl, hIdx) => (
                         <button
                           key={hIdx}
@@ -427,7 +434,7 @@ export function WarehouseDetail() {
                           aria-label={`${dayNames[rIdx]} ${6 + hIdx}:00`}
                           onMouseEnter={() => setHoveredHeat({ day: dayNames[rIdx], hour: hIdx, lvl })}
                           onMouseLeave={() => setHoveredHeat(null)}
-                          className={`size-4 rounded-full transition-transform hover:scale-125 ${
+                          className={`aspect-square max-w-4 min-w-0 flex-1 rounded-full transition-transform hover:scale-125 sm:size-4 sm:flex-none ${
                             lvl === 2 ? 'bg-brand' : lvl === 1 ? 'bg-brand-subtle' : 'bg-canvas'
                           }`}
                         />
@@ -772,7 +779,7 @@ export function WarehouseDetail() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="t-xl text-ink">Today’s dock schedule</h2>
-                <p className="mt-1 t-sm text-ink-3">Thu 22 Oct · {warehouse.docksToday.length} scheduled movements</p>
+                <p className="mt-1 t-sm text-ink-3">{rd(0, { weekday: true })} · {warehouse.docksToday.length} scheduled movements</p>
               </div>
               <Button
  variant="dark"
@@ -813,7 +820,7 @@ export function WarehouseDetail() {
         <Card className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="t-xl text-ink">{warehouse.shortName} team · 14 members</h2>
+              <h2 className="t-xl text-ink">{warehouse.shortName} team · {roster.length} {roster.length === 1 ? 'member' : 'members'}</h2>
               <p className="mt-1 t-sm text-ink-3">Lead manager: {warehouse.manager} · {warehouse.hours}</p>
             </div>
             <SearchBar

@@ -2,14 +2,15 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
 import { AnimatedNumber } from '../../components/ui/AnimatedNumber'
 import { Delta } from '../../components/ui/Pills'
-import { axisMonths, barHeights, kpis, ranges, seriesTotals, type RangeKey, type Series } from '../../data/mock'
+import type { InventorySummary } from '../../data/metrics'
+import { pctDelta } from '../../data/metrics'
+import { axisMonths, barHeights, ranges, seriesTotals, type RangeKey, type Series } from '../../data/mock'
 import { icons } from '../../lib/assets'
+import { TODAY, addDays, fmtDay, monthLabel } from '../../lib/dates'
 import { fmt, fmtIdrBillions, fmtPct, noise } from '../../lib/format'
 import { useWidth } from '../../lib/hooks'
 import { easeSoft, spring, springSnappy, springSoft } from '../../lib/motion'
 
-const DEFAULT_START = 0.6517
-const DEFAULT_WIDTH = 0.1585
 const N = barHeights.length
 
 const seriesTabs: { key: Series; label: string; icon: string }[] = [
@@ -30,16 +31,31 @@ function indicesIn(start: number, width: number) {
   return out
 }
 
+
+/** Timeline runs from the first day of the first axis month to today. */
+const TIMELINE_START = new Date(TODAY.getFullYear(), TODAY.getMonth() - (axisMonths.length - 1), 1)
+const TIMELINE_DAYS = Math.round((TODAY.getTime() - TIMELINE_START.getTime()) / 86_400_000)
+const dateAt = (f: number) => addDays(TIMELINE_START, Math.round(f * TIMELINE_DAYS))
+
+/** Range presets select the last N days, ending today. */
+const rangeDays: Record<RangeKey, number> = { '1W': 7, '1M': 30, '3M': 91, '6M': 182, '1Y': 365, MAX: Infinity }
+const widthFor = (key: RangeKey) => Math.min(1, rangeDays[key] / TIMELINE_DAYS)
+const DEFAULT_WIDTH = widthFor('1M')
+const DEFAULT_START = 1 - DEFAULT_WIDTH
 const defaultMean = mean(indicesIn(DEFAULT_START, DEFAULT_WIDTH).map((i) => barHeights[i]))
 
 export function HeroChart({
   share,
   seed,
-  belowReorderCount,
+  summary,
+  lastWeek,
+  unitsOnHand,
 }: {
   share: number
   seed: number
-  belowReorderCount?: number
+  summary: InventorySummary
+  lastWeek: InventorySummary
+  unitsOnHand: number
 }) {
   const [series, setSeries] = useState<Series>('onhand')
   const [range, setRange] = useState<RangeKey | null>('1M')
@@ -56,9 +72,18 @@ export function HeroChart({
   const selected = useMemo(() => new Set(indicesIn(sel.start, sel.width)), [sel])
   const selMean = mean([...selected].map((i) => heights[i]))
   const ratio = defaultMean ? selMean / defaultMean : 1
-  const total = seriesTotals[series]
-  const tooltipValue = total.value * share * ratio
+  // Each warehouse gets its own flow volume and trend instead of a straight scale of the network total.
+  const flowFactor = seed === 0 ? 1 : 0.8 + 0.4 * noise(7, seed)
+  const deltaShift = seed === 0 ? 0 : Math.round((noise(11, seed) - 0.5) * 16)
+  const base = seriesTotals[series]
+  const total = {
+    caption: base.caption,
+    value: series === 'onhand' ? unitsOnHand : base.value * share * flowFactor,
+    delta: base.delta + deltaShift,
+  }
+  const tooltipValue = total.value * ratio
   const tooltipDelta = Math.round(total.delta + (ratio - 1) * 40)
+  const [tipRef, tipW] = useWidth<HTMLDivElement>()
 
   // ---- brush interactions -------------------------------------------------
   const startDrag = (mode: 'move' | 'left' | 'right') => (e: React.PointerEvent) => {
@@ -97,39 +122,40 @@ export function HeroChart({
     setSel((s) => ({ start: clamp(f - s.width / 2, 0, 1 - s.width), width: s.width }))
   }
 
-  const pickRange = (key: RangeKey, width: number) => {
+  const pickRange = (key: RangeKey) => {
+    const width = widthFor(key)
     setRange(key)
-    setSel((s) => {
-      const end = Math.max(s.start + s.width, width)
-      const start = clamp(end - width, 0, 1 - width)
-      return { start, width }
-    })
+    setSel({ start: 1 - width, width })
   }
 
   const selEnd = sel.start + sel.width
-  const tooltipLeft = clamp(selEnd * plotW - 38, 0, Math.max(0, plotW - 160))
+  // Keep the tooltip inside the plot: flip to the left of the selection when it would overflow the right edge.
+  // useWidth reports the content box; add the tooltip's padding (p-3) and border (2px) on both sides.
+  const tipWidth = (tipW || 212) + 28
+  const anchorX = selEnd * plotW
+  const tooltipLeft =
+    anchorX - 38 + tipWidth > plotW
+      ? clamp(sel.start * plotW - tipWidth + 38, 0, Math.max(0, plotW - tipWidth))
+      : clamp(anchorX - 38, 0, Math.max(0, plotW - tipWidth))
+  const selLabel = `${fmtDay(dateAt(sel.start))} – ${fmtDay(dateAt(selEnd), { year: true })}`
   const tooltipTop = 112 // as placed in Figma: floats over the selected bars
 
   return (
-    <section className="flex min-w-0 flex-col gap-6 overflow-hidden rounded-3xl bg-surface p-6 2xl:p-8">
-      {/* Summary */}
-      <div className="flex items-start gap-4">
+    <section className="flex min-w-0 flex-col gap-6 overflow-hidden rounded-3xl bg-surface p-5 sm:p-6 2xl:p-8">
+      {/* Summary: stacked on phones/tablets, three columns from lg */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-4">
         <motion.div
-          className="flex min-w-0 flex-1 items-start gap-5 2xl:gap-8"
+          className="flex min-w-0 flex-1 flex-wrap items-start gap-x-5 gap-y-3 2xl:gap-8"
           initial="hidden"
           animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } } }}
         >
-          <Kpi label="Stock value" value={kpis.stockValue * share} format={fmtIdrBillions} delta={fmtPct(kpis.stockValueDelta)} />
-          <Kpi label="Active SKUs" value={Math.round(kpis.activeSkus * Math.max(share, 0.22))} delta={fmtPct(kpis.activeSkusDelta)} />
-          <Kpi
-            label="Below reorder"
-            value={belowReorderCount ?? Math.max(1, Math.round(kpis.belowReorder * Math.max(share, 0.15)))}
-            delta={fmtPct(kpis.belowReorderDelta)}
-          />
+          <Kpi label="Stock value" value={summary.value} format={fmtIdrCompact} delta={pctDelta(summary.value, lastWeek.value)} />
+          <Kpi label="Active SKUs" value={summary.total} delta={pctDelta(summary.total, lastWeek.total)} />
+          <Kpi label="Below reorder" value={summary.alerts} delta={pctDelta(summary.alerts, lastWeek.alerts)} higherIsBetter={false} />
         </motion.div>
 
-        <div className="flex shrink-0 flex-col items-center gap-1 whitespace-nowrap">
+        <div className="order-first flex shrink-0 flex-col items-start gap-1 whitespace-nowrap lg:order-none lg:items-center">
           <AnimatedNumber value={total.value * share} className="t-display font-light text-ink" duration={1.4} />
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
@@ -140,12 +166,12 @@ export function HeroChart({
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.25 }}
             >
-              {total.caption} · October 2026
+              {total.caption} · {monthLabel()}
             </motion.p>
           </AnimatePresence>
         </div>
 
-        <div className="flex min-w-px flex-1 items-start justify-end gap-6" role="tablist" aria-label="Series">
+        <div className="flex min-w-px flex-1 items-start justify-start gap-6 lg:justify-end" role="tablist" aria-label="Series">
           {seriesTabs.map((t) => {
             const active = t.key === series
             return (
@@ -202,11 +228,12 @@ export function HeroChart({
           </div>
         </motion.div>
 
-        <Marker left={182 / 1312} top={16} dotTop={60} bg="bg-chart-1" icon={icons.markerDanger} dot={icons.dotPurple} delay={1.2} note="Stockout risk · 12 Feb" />
-        <Marker left={686 / 1312} top={186} dotTop={166} bg="bg-inverse" icon={icons.markerBolt} dot={icons.dotDark} delay={1.4} note="Peak inbound · 3 Jun" below />
+        <Marker left={182 / 1312} top={16} dotTop={60} bg="bg-chart-1" icon={icons.markerDanger} dot={icons.dotPurple} delay={1.2} note={`Stockout risk · ${fmtDay(dateAt(182 / 1312))}`} />
+        <Marker left={686 / 1312} top={186} dotTop={166} bg="bg-inverse" icon={icons.markerBolt} dot={icons.dotDark} delay={1.4} note={`Peak inbound · ${fmtDay(dateAt(686 / 1312))}`} below />
 
         {/* Tooltip follows the brush selection */}
         <motion.div
+          ref={tipRef}
           className="pointer-events-none absolute z-10 flex flex-col gap-1 rounded-3xl border-2 border-line-subtle bg-surface p-3 shadow-md"
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1, left: tooltipLeft, top: tooltipTop }}
@@ -247,19 +274,24 @@ export function HeroChart({
       </div>
 
       <div className="flex items-start justify-between gap-2 text-[11px] xl:text-[12px] xl:leading-[16px] whitespace-nowrap text-ink-3">
-        {axisMonths.map((m) => (
-          <span key={m}>{m}</span>
+        {axisMonths.map((m, i) => (
+          <span key={m} className={i % 2 === 1 ? 'max-sm:hidden' : undefined}>
+            {m}
+          </span>
         ))}
       </div>
 
-      <div className="flex items-start justify-center gap-1">
+      <div className="relative flex flex-wrap items-center justify-center gap-1">
+        <span className="absolute left-0 hidden t-sm text-ink-3 tabular md:block" aria-live="polite">
+          Selected · {selLabel}
+        </span>
         {ranges.map((r) => {
           const active = range === r.key
           return (
             <button
               key={r.key}
               type="button"
-              onClick={() => pickRange(r.key, r.width)}
+              onClick={() => pickRange(r.key)}
               className="relative flex size-10 items-center justify-center rounded-full transition-colors hover:bg-canvas"
             >
               {active && <motion.span layoutId="range-pill" className="absolute inset-0 rounded-full bg-inverse" transition={springSnappy} />}
@@ -272,7 +304,22 @@ export function HeroChart({
   )
 }
 
-function Kpi({ label, value, format, delta }: { label: string; value: number; format?: (n: number) => string; delta: string }) {
+const fmtIdrCompact = (n: number) => (n >= 1e9 ? fmtIdrBillions(n) : `IDR ${(n / 1e6).toFixed(1)}M`)
+
+function Kpi({
+  label,
+  value,
+  format,
+  delta,
+  higherIsBetter = true,
+}: {
+  label: string
+  value: number
+  format?: (n: number) => string
+  delta: number
+  higherIsBetter?: boolean
+}) {
+  const good = delta === 0 || (delta > 0) === higherIsBetter
   return (
     <motion.div
       className="flex shrink-0 flex-col gap-1"
@@ -281,7 +328,9 @@ function Kpi({ label, value, format, delta }: { label: string; value: number; fo
       <span className="t-md whitespace-nowrap text-ink-2">{label}</span>
       <div className="flex items-center gap-2">
         <AnimatedNumber value={value} format={format} className="t-h4 whitespace-nowrap text-ink" />
-        <Delta>{delta}</Delta>
+        <span title="vs last week" aria-label={`${fmtPct(delta)} vs last week`}>
+          <Delta tone={good ? 'pos' : 'neg'}>{fmtPct(delta)}</Delta>
+        </span>
       </div>
     </motion.div>
   )

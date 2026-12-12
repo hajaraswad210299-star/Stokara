@@ -32,7 +32,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-4 pt-4 xl:flex-nowrap">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <motion.div
-          className="flex items-center gap-2 t-md"
+          className="flex min-w-0 flex-wrap items-center gap-2 t-md"
           initial={{ opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, ease: easeSoft }}
@@ -58,7 +58,7 @@ export function PageHeader({
         <AnimatePresence mode="wait" initial={false}>
           <motion.h1
             key={title}
-            className="t-h1 font-light whitespace-nowrap text-ink"
+            className="t-h1 font-light text-ink sm:whitespace-nowrap"
             initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             exit={{ opacity: 0, y: -8, filter: 'blur(6px)' }}
@@ -71,7 +71,7 @@ export function PageHeader({
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={description}
-              className="t-lg whitespace-nowrap text-ink-3"
+              className="t-lg text-ink-3 sm:whitespace-nowrap"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
@@ -84,7 +84,7 @@ export function PageHeader({
       </div>
       {actions && (
         <motion.div
-          className="flex min-h-[72px] shrink-0 flex-wrap items-center gap-2 xl:h-[100px] xl:flex-nowrap"
+          className="flex w-full flex-wrap items-center gap-2 sm:min-h-[72px] sm:w-auto sm:shrink-0 xl:h-[100px] xl:flex-nowrap"
           initial="hidden"
           animate="show"
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } } }}

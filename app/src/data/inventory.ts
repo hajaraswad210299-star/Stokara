@@ -1,4 +1,5 @@
 import { lowStock, type Product } from './mock'
+import { rd } from '../lib/dates'
 
 export const categories = [
   'Packaging',
@@ -345,7 +346,7 @@ function buildProduct(s: ExtraSeed, index: number): CatalogProduct {
   const movements: ProductMovement[] = [
     {
       id: `${s.id}-m1`,
-      date: '20 Oct, 09:12',
+      date: `${rd(-2)}, 09:12`,
       type: 'pick',
       title: 'Picked for sales order',
       ref: `SO-${2210 + index}`,
@@ -356,7 +357,7 @@ function buildProduct(s: ExtraSeed, index: number): CatalogProduct {
     },
     {
       id: `${s.id}-m2`,
-      date: '18 Oct, 14:40',
+      date: `${rd(-4)}, 14:40`,
       type: 'receive',
       title: 'Received from supplier',
       ref: `GRN-00${91 - index}`,
@@ -367,7 +368,7 @@ function buildProduct(s: ExtraSeed, index: number): CatalogProduct {
     },
     {
       id: `${s.id}-m3`,
-      date: '16 Oct, 11:20',
+      date: `${rd(-6)}, 11:20`,
       type: 'transfer',
       title: `Transfer to ${otherWh[0]}`,
       ref: `TR-01${82 + index}`,
@@ -378,7 +379,7 @@ function buildProduct(s: ExtraSeed, index: number): CatalogProduct {
     },
     {
       id: `${s.id}-m4`,
-      date: '15 Oct, 08:05',
+      date: `${rd(-7)}, 08:05`,
       type: 'adjust',
       title: 'Cycle count',
       ref: `ADJ-04${12 + index}`,
@@ -443,7 +444,7 @@ function buildProduct(s: ExtraSeed, index: number): CatalogProduct {
         unitCost: s.unitCost,
         leadTime: sup.leadTime,
         moq: sup.moq,
-        lastPo: 'PO-1042 · 12 Oct',
+        lastPo: `PO-1042 · ${rd(-10)}`,
         preferred: true,
       },
       {
@@ -454,7 +455,7 @@ function buildProduct(s: ExtraSeed, index: number): CatalogProduct {
         unitCost: Math.round(s.unitCost * 1.04),
         leadTime: altSup.leadTime + 2,
         moq: altSup.moq,
-        lastPo: 'PO-0991 · 18 Sep',
+        lastPo: `PO-0991 · ${rd(-34)}`,
         preferred: false,
       },
     ],

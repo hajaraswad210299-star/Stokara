@@ -1,16 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { user } from '../../data/mock'
 import { icons } from '../../lib/assets'
 import { spring, springSnappy } from '../../lib/motion'
 import { useUI } from '../../state/ui'
 import { IconButton } from '../ui/Button'
 import { navItems } from './nav'
+import { useCurrentUser } from '../../state/auth'
 
 /** App top bar: logo · centered icon nav · user (Figma "Top Bar"). */
 export function TopBar() {
   const { pathname } = useLocation()
+  const user = useCurrentUser()
   const navigate = useNavigate()
   const [hovered, setHovered] = useState<string | null>(null)
   const { layer, toggle, open } = useUI()
@@ -30,7 +31,7 @@ export function TopBar() {
         <span className="t-h6 font-medium text-ink">Stokara</span>
       </NavLink>
 
-      <nav className="flex min-w-0 flex-1 items-center justify-center" aria-label="Modules">
+      <nav className="hidden min-w-0 flex-1 items-center justify-center md:flex" aria-label="Modules">
         <div className="flex max-w-full items-center gap-1 rounded-full bg-white/48 p-1" onMouseLeave={() => setHovered(null)}>
           {navItems.map((item) => {
             const active = item.path === activePath
@@ -107,7 +108,7 @@ export function TopBar() {
           <motion.span className="size-10 overflow-hidden rounded-full" variants={{ hover: { scale: 1.06 } }} transition={spring}>
             <img src={icons.avatar} alt="" className="relative top-0 left-[-8.43%] h-[141%] w-[116.87%] max-w-none" />
           </motion.span>
-          <span className="flex flex-col whitespace-nowrap">
+          <span className="hidden flex-col whitespace-nowrap lg:flex">
             <span className="t-lg font-medium text-ink">{user.name}</span>
             <span className="t-sm text-ink-3">{user.role}</span>
           </span>
@@ -129,5 +130,34 @@ export function TopBar() {
         <IconButton src={icons.iconbtnHelp} label="Search and commands (⌘K)" whileHover={{ scale: 1.08 }} onClick={() => open('palette')} />
       </div>
     </header>
+  )
+}
+
+/** Phones and small tablets: module navigation moves to a floating bottom bar. */
+export function BottomNav() {
+  const { pathname } = useLocation()
+  const activePath = navItems.find((n) => (n.path === '/' ? pathname === '/' : pathname.startsWith(n.path)))?.path
+  return (
+    <nav
+      aria-label="Modules"
+      className="fixed inset-x-3 bottom-3 z-40 flex items-center justify-between gap-1 rounded-full bg-surface/95 p-1.5 shadow-[0_8px_32px_-8px_rgb(18_22_20/0.25)] ring-1 ring-black/[0.04] backdrop-blur md:hidden"
+      style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
+    >
+      {navItems.map((item) => {
+        const active = item.path === activePath
+        return (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            aria-label={item.label}
+            aria-current={active ? 'page' : undefined}
+            className="relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-full"
+          >
+            {active && <motion.span layoutId="bottom-nav-active" className="absolute inset-0 rounded-full bg-brand-subtle" transition={springSnappy} />}
+            <img src={active ? item.activeIcon : item.icon} alt="" className="relative size-5" />
+          </NavLink>
+        )
+      })}
+    </nav>
   )
 }

@@ -303,7 +303,21 @@ export function AddProduct() {
     })
   }, [editingProduct])
 
-  const blocker = useBlocker(() => state.dirty && !allowExitRef.current)
+  // Only guard real exits from the wizard: step changes rewrite ?step= on the same path and must pass through.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      state.dirty && !allowExitRef.current && currentLocation.pathname !== nextLocation.pathname,
+  )
+
+  useEffect(() => {
+    if (!state.dirty) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (allowExitRef.current) return
+      e.preventDefault()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [state.dirty])
   const showDiscardModal = discardOpen || blocker.state === 'blocked'
 
   const goStep = (next: number) => {
@@ -514,6 +528,16 @@ export function AddProduct() {
   }
 
   const handleSaveDraft = (leaveAfter = false) => {
+    if (!state.name.trim()) {
+      if (blocker.state === 'blocked') blocker.reset()
+      setDiscardOpen(false)
+      if (step !== 1) goStep(1)
+      setErrors((e) => ({ ...e, name: 'Enter a product name to save a draft' }))
+      setStepBanner({ title: 'Name your draft first', detail: 'A product name is required before the draft can be saved.' })
+      setShakeTick((t) => t + 1)
+      window.setTimeout(() => nameRef.current?.focus(), 50)
+      return
+    }
     const id = addProduct(buildCatalogPayload('draft'))
     dispatch({ type: 'patch', patch: {}, markDirty: false })
     setAutosaveText('Draft saved just now')
@@ -618,7 +642,7 @@ export function AddProduct() {
         }
       />
 
-      <div className="flex items-start gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-start xl:flex-nowrap">
         <Steps items={stepperItems} onSelect={goStep} />
 
         <div className="min-w-px flex-1">
@@ -664,7 +688,7 @@ export function AddProduct() {
                         </button>
                       )}
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row">
                       <OptionCard
                         icon={invIcons.apStockBox}
                         title="Stock item"
@@ -706,7 +730,7 @@ export function AddProduct() {
                         dispatch({ type: 'patch', patch: { name: e.target.value } })
                       }}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <TextInput
                         label="SKU"
                         hint="Optional · auto-generated"
@@ -747,7 +771,7 @@ export function AddProduct() {
                         }
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <SelectField
                         ref={categoryRef}
                         label="Category"
@@ -800,7 +824,7 @@ export function AddProduct() {
                       <h2 className="t-xl text-ink">Pricing</h2>
                       <p className="t-sm text-ink-3">Cost basis and default selling price</p>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <TextInput
                         ref={costRef}
                         label="Unit cost"
@@ -864,7 +888,7 @@ export function AddProduct() {
                         })
                       }}
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <NumberStepper
                         label="Lead time"
                         value={state.leadTime}
@@ -968,7 +992,7 @@ export function AddProduct() {
                       <h2 className="t-xl text-ink">Stock rules</h2>
                       <p className="t-sm text-ink-3">Drives low-stock alerts and reorder suggestions</p>
                     </div>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                       <NumberStepper
                         label="Min level"
                         value={state.minLevel}
@@ -1039,9 +1063,9 @@ export function AddProduct() {
 
                     <div className="flex flex-col gap-4">
                       {state.locations.map((loc) => (
-                        <div key={loc.id} className="flex items-end gap-3">
+                        <div key={loc.id} className="flex flex-wrap items-end gap-3 md:flex-nowrap">
                           <SelectField
-                            className="min-w-px flex-1"
+                            className="w-full min-w-px flex-1 md:w-auto"
                             label="Warehouse"
                             required
                             value={loc.warehouse}
@@ -1057,7 +1081,7 @@ export function AddProduct() {
                               })
                             }
                           />
-                          <div className="w-[210px] shrink-0">
+                          <div className="min-w-0 flex-1 md:w-[210px] md:flex-none md:shrink-0">
                             <Field label="Bin location" required error={errors[`bin-${loc.id}`]}>
                               <button
                                 type="button"
@@ -1076,7 +1100,7 @@ export function AddProduct() {
                               </button>
                             </Field>
                           </div>
-                          <div className="w-[180px] shrink-0">
+                          <div className="min-w-0 flex-1 md:w-[180px] md:flex-none md:shrink-0">
                             <NumberStepper
                               label="Quantity"
                               value={loc.qty}
@@ -1130,8 +1154,8 @@ export function AddProduct() {
                     {state.hasVariants && (
                       <div className="flex flex-col gap-4 pt-1">
                         {state.options.map((opt) => (
-                          <div key={opt.id} className="flex items-end gap-3">
-                            <div className="w-[200px] shrink-0">
+                          <div key={opt.id} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                            <div className="sm:w-[200px] sm:shrink-0">
                               <TextInput
                                 label="Option"
                                 required
@@ -1318,7 +1342,8 @@ export function AddProduct() {
                         </div>
                       )}
 
-                      <div className="flex flex-col">
+                      <div className="-mx-1 overflow-x-auto px-1">
+                      <div className="flex min-w-[600px] flex-col">
                         <div className="flex items-center">
                           <HeaderCell sort={false}>Variant</HeaderCell>
                           <HeaderCell w={164} sort={false}>
@@ -1414,6 +1439,7 @@ export function AddProduct() {
                             </div>
                           )
                         })}
+                      </div>
                       </div>
                     </div>
                   )}
@@ -1523,7 +1549,7 @@ export function AddProduct() {
                       </div>
                       <div className="flex flex-col gap-3">
                         {card.rows.map((pair, idx) => (
-                          <div key={idx} className="grid grid-cols-2 gap-6">
+                          <div key={idx} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6">
                             {pair.map(([k, v]) => (
                               <div key={k} className="flex flex-col gap-0.5">
                                 <span className="t-sm text-ink-3">{k}</span>
@@ -1541,7 +1567,7 @@ export function AddProduct() {
           </AnimatePresence>
         </div>
 
-        <aside className="sticky top-6 flex w-[352px] shrink-0 flex-col gap-4">
+        <aside className="flex w-full shrink-0 flex-col gap-4 xl:sticky xl:top-6 xl:w-[352px]">
           <motion.div
             animate={previewPulse ? { scale: [1, 1.02, 1] } : { scale: 1 }}
             transition={spring}
@@ -1636,12 +1662,13 @@ export function AddProduct() {
         actions={
           <>
             {step > 1 && (
-              <Button variant="ghost" icon={invIcons.apArrowLeft} onClick={() => goStep(step - 1)}>
-                Back
+              <Button variant="ghost" icon={invIcons.apArrowLeft} onClick={() => goStep(step - 1)} aria-label="Back" className="max-sm:px-3">
+                <span className="max-sm:hidden">Back</span>
               </Button>
             )}
-            <Button variant="soft" onClick={() => handleSaveDraft(false)}>
-              Save draft
+            <Button variant="soft" onClick={() => handleSaveDraft(false)} className="max-sm:px-4">
+              <span className="max-sm:hidden">Save draft</span>
+              <span className="sm:hidden">Save</span>
             </Button>
             <Button
  variant="accent"
@@ -1650,7 +1677,15 @@ export function AddProduct() {
  disabled={publishing}
  onClick={handleContinue}
 >
-              {step === 5 ? (publishing ? 'Publishing…' : 'Publish product') : 'Continue'}
+              {step === 5 ? (
+                publishing ? 'Publishing…' : (
+                  <>
+                    Publish<span className="max-sm:hidden"> product</span>
+                  </>
+                )
+              ) : (
+                'Continue'
+              )}
             </Button>
           </>
         }

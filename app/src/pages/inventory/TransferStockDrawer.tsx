@@ -9,9 +9,10 @@ import { fmt } from '../../lib/format'
 import { invIcons } from '../../lib/inventoryAssets'
 import { spring } from '../../lib/motion'
 import { useStore } from '../../state/store'
+import { rd } from '../../lib/dates'
 
 const priorities = ['Normal', 'Urgent', 'Scheduled'] as const
-const shipDates = ['Today, 20 Oct', 'Tomorrow, 21 Oct', 'Mon, 23 Oct'] as const
+const shipDates = [`Today, ${rd(-2)}`, `Tomorrow, ${rd(-1)}`, `${rd(1, { weekday: true })}`] as const
 
 function TransferStockForm({
   product,

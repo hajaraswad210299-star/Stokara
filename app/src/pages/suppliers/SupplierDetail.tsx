@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/Feedback'
 import { KpiValue } from '../../components/ui/KpiValue'
-import { CountPill, FilterPill, SearchBar, TabPills } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, TabPills, FilterBar } from '../../components/ui/Pills'
 import { SegmentedBar } from '../../components/ui/Stock'
 import { HeaderCell, Pagination } from '../../components/ui/Table'
 import { formatCompactIdr, formatIdr } from '../../data/inventory'
@@ -474,7 +474,7 @@ export function SupplierDetail() {
                 transition={{ duration: 0.18, ease: easeSoft }}
                 className="flex flex-col gap-4"
               >
-                <div className="flex flex-wrap items-center gap-2">
+                <FilterBar>
                   <CountPill number={String(productDisplayCount)} unit="Products" />
                   <SearchBar
                     value={prodQuery}
@@ -502,7 +502,7 @@ export function SupplierDetail() {
                   >
                     Update price list
                   </Button>
-                </div>
+                </FilterBar>
 
                 <div className="overflow-hidden rounded-3xl bg-surface px-6 py-4">
                   <div className="overflow-x-auto">

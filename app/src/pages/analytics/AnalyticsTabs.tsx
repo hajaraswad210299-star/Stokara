@@ -38,7 +38,7 @@ export function AnalyticsModuleTabs({
   ]
 
   return (
-    <div className="flex justify-start overflow-x-auto">
+    <div className="no-scrollbar flex w-full min-w-0 max-w-full justify-start overflow-x-auto">
       <div className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface p-1" role="tablist">
         {tabs.map((t) => {
           const on = t.key === activeKey

@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { NumberStepper, SelectField, TextInput } from '../../components/ui/Form'
 import { FormActionBar } from '../../components/ui/FormActionBar'
-import { CountPill, FilterPill, SearchBar } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, FilterBar } from '../../components/ui/Pills'
 import { HeaderCell } from '../../components/ui/Table'
 import type { TeamRole, WorkspaceSettings } from '../../data/phase6'
 import { icons } from '../../lib/assets'
@@ -14,6 +14,7 @@ import { spring, springSnappy, springSoft } from '../../lib/motion'
 import { p6Icons } from '../../lib/phase6Assets'
 import { useStore } from '../../state/store'
 import { InvitePeopleDrawer } from './InvitePeopleDrawer'
+import { rd } from '../../lib/dates'
 
 type SettingsTab = 'general' | 'users' | 'integrations' | 'notifications'
 
@@ -105,11 +106,13 @@ export function Settings() {
     },
   ]
 
+  const pendingInvites = teamMembers.filter((m) => m.status === 'Invited').length
+
   const headerMeta: Record<SettingsTab, { title: string; subtitle: string }> = {
     general: { title: 'General', subtitle: `Workspace · ${workspaceSettings.workspaceName}` },
     users: {
       title: 'Users & roles',
-      subtitle: `${teamMembers.length + 23} members · ${teamMembers.filter((m) => m.status === 'Invited').length + 2} pending invites`,
+      subtitle: `${teamMembers.length} ${teamMembers.length === 1 ? 'member' : 'members'} · ${pendingInvites} pending ${pendingInvites === 1 ? 'invite' : 'invites'}`,
     },
     integrations: { title: 'Integrations', subtitle: `${connectedCount} connected · syncing every 15 min` },
     notifications: { title: 'Notifications', subtitle: 'Choose what reaches you and where' },
@@ -290,7 +293,7 @@ export function Settings() {
                       required
                       value={draft.dateFormat}
                       options={[
-                        { value: '22 Oct 2026', label: '22 Oct 2026' },
+                        { value: `${rd(0, { year: true })}`, label: `${rd(0, { year: true })}` },
                         { value: '2026-10-22', label: '2026-10-22' },
                       ]}
                       onChange={(v) => setDraft((d) => ({ ...d, dateFormat: v }))}
@@ -474,10 +477,10 @@ export function Settings() {
               >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {[
-                    { role: 'Admin', count: teamMembers.filter((m) => m.role === 'Admin').length + 1, desc: 'Everything incl. billing', badgeCls: 'bg-brand text-ink' },
-                    { role: 'Warehouse manager', count: teamMembers.filter((m) => m.role === 'Warehouse manager').length + 3, desc: 'Stock, transfers, POs for their sites', badgeCls: 'bg-info-bg text-info-text' },
-                    { role: 'Staff', count: teamMembers.filter((m) => m.role === 'Staff').length + 16, desc: 'Receive, pick, count, transfer', badgeCls: 'bg-canvas text-ink' },
-                    { role: 'Viewer', count: teamMembers.filter((m) => m.role === 'Viewer').length + 3, desc: 'Read-only dashboards & reports', badgeCls: 'bg-canvas text-ink-3' },
+                    { role: 'Admin', count: teamMembers.filter((m) => m.role === 'Admin').length, desc: 'Everything incl. billing', badgeCls: 'bg-brand text-ink' },
+                    { role: 'Warehouse manager', count: teamMembers.filter((m) => m.role === 'Warehouse manager').length, desc: 'Stock, transfers, POs for their sites', badgeCls: 'bg-info-bg text-info-text' },
+                    { role: 'Staff', count: teamMembers.filter((m) => m.role === 'Staff').length, desc: 'Receive, pick, count, transfer', badgeCls: 'bg-canvas text-ink' },
+                    { role: 'Viewer', count: teamMembers.filter((m) => m.role === 'Viewer').length, desc: 'Read-only dashboards & reports', badgeCls: 'bg-canvas text-ink-3' },
                   ].map((rc, idx) => (
                     <motion.div
                       key={rc.role}
@@ -519,8 +522,8 @@ export function Settings() {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <CountPill number={String(teamMembers.length + 23)} unit="Members" />
+                <FilterBar>
+                  <CountPill number={String(filteredMembers.length)} unit="Members" />
                   <SearchBar value={userQuery} onChange={setUserQuery} placeholder="Search name or email…" tone="surface" />
                   <FilterPill
                     label="Role"
@@ -529,7 +532,7 @@ export function Settings() {
                     align="right"
                     onChange={setRoleFilter}
                   />
-                </div>
+                </FilterBar>
 
                 <div className="overflow-visible rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
                   <div className="overflow-x-auto xl:overflow-visible">

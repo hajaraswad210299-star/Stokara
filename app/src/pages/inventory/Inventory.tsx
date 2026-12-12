@@ -5,7 +5,7 @@ import { HeaderAction, PageHeader } from '../../components/layout/PageHeader'
 import { Button, IconCircle } from '../../components/ui/Button'
 import { DemoSwitcher, demoViews, type DemoView } from '../../components/ui/DemoSwitcher'
 import { AlertBanner, EmptyState } from '../../components/ui/Feedback'
-import { CountPill, FilterPill, SearchBar, TabPills } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, TabPills, FilterBar } from '../../components/ui/Pills'
 import { StatusBadge, StockBar, inventoryStatusOf } from '../../components/ui/Stock'
 import { KpiValue } from '../../components/ui/KpiValue'
 import { Cell, HeaderCell, Pagination, ProductCell, TableCheckbox } from '../../components/ui/Table'
@@ -17,6 +17,7 @@ import {
   warehouseNames,
   type CatalogProduct,
 } from '../../data/inventory'
+import { lastWeekFor, qtyIn, scopeProducts, trendOf } from '../../data/metrics'
 import { icons } from '../../lib/assets'
 import { fmt } from '../../lib/format'
 import { invIcons } from '../../lib/inventoryAssets'
@@ -24,6 +25,7 @@ import { easeSoft, spring, springSnappy, springSoft } from '../../lib/motion'
 import { useStore } from '../../state/store'
 import { useUI } from '../../state/ui'
 import { ProductQuickDrawer } from './ProductQuickDrawer'
+import { useSyncedAgo } from '../../lib/hooks'
 
 type InvTab = 'all' | 'low' | 'out' | 'overstock' | 'drafts'
 type SortKey = 'name' | 'category' | 'warehouse' | 'onHand' | 'unitCost' | 'status'
@@ -49,7 +51,9 @@ function KpiSparkCard({
   value,
   unit,
   trend,
+  higherIsBetter = true,
   lastWeek,
+  ratio,
   tone,
   index,
   onClick,
@@ -58,8 +62,11 @@ function KpiSparkCard({
   subtitle: string
   value: string
   unit?: string
-  trend: 'up' | 'down'
+  trend: 'up' | 'down' | 'flat'
+  higherIsBetter?: boolean
   lastWeek: string
+  /** This week relative to last week, 0..1+ — drives the comparison bar beside the hatch. */
+  ratio: number
   tone: keyof typeof kpiTone
   index: number
   onClick: () => void
@@ -89,7 +96,7 @@ function KpiSparkCard({
         </motion.button>
       </div>
 
-      <KpiValue value={value} unit={unit} trend={trend} />
+      <KpiValue value={value} unit={unit} trend={trend} higherIsBetter={higherIsBetter} />
 
       <div className="flex items-start justify-between t-sm whitespace-nowrap text-ink-3">
         <span>This week</span>
@@ -109,7 +116,19 @@ function KpiSparkCard({
             />
           ))}
         </div>
-        <div className="h-14 min-w-px flex-1 rounded-xl bg-canvas" />
+        <div
+          className="relative flex h-14 min-w-px flex-1 flex-col justify-end overflow-hidden rounded-xl bg-canvas"
+          title={`This week vs last week (${lastWeek})`}
+        >
+          <motion.span
+            className={`block w-full origin-bottom opacity-35 ${kpiTone[tone]}`}
+            style={{ height: `${Math.max(6, Math.min(100, ratio * 70))}%` }}
+            initial={{ scaleY: 0 }}
+            animate={{ scaleY: 1 }}
+            transition={{ ...springSoft, delay: 0.2 + index * 0.05 }}
+          />
+          <span className="absolute top-[30%] right-0 left-0 border-t border-dashed border-ink-3/40" />
+        </div>
       </div>
     </motion.div>
   )
@@ -123,6 +142,7 @@ export function Inventory() {
   const [params, setParams] = useSearchParams()
   const { products, archiveProducts, showToast, lastPublishedId, clearLastPublished } = useStore()
   const { openAdjust, open } = useUI()
+  const synced = useSyncedAgo()
 
   const viewParam = params.get('state') as DemoView | null
   const view: DemoView = viewParam && demoViews.includes(viewParam) ? viewParam : 'default'
@@ -139,7 +159,10 @@ export function Inventory() {
   })
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string>('All categories')
-  const [warehouse, setWarehouse] = useState<string>('All')
+  const [warehouse, setWarehouse] = useState<string>(() => {
+    const w = params.get('warehouse')
+    return w && (warehouseNames as readonly string[]).includes(w) ? w : 'All'
+  })
   const [typeFilter, setTypeFilter] = useState<string>('All types')
   const [layoutMode, setLayoutMode] = useState<'list' | 'grid'>('list')
   const [sortKey, setSortKey] = useState<SortKey>('name')
@@ -157,11 +180,7 @@ export function Inventory() {
 
   const liveProducts = useMemo(
     () =>
-      products.filter(
-        (p) =>
-          p.status !== 'archived' &&
-          (warehouse === 'All' || p.warehouse === warehouse || p.locations.some((l) => l.warehouse === warehouse)),
-      ),
+      scopeProducts(products, warehouse).filter((p) => p.status !== 'archived'),
     [products, warehouse],
   )
 
@@ -178,7 +197,7 @@ export function Inventory() {
       if (st === 'low') low++
       else if (st === 'out') out++
       else if (st === 'overstock') over++
-      value += p.onHand * p.unitCost
+      value += qtyIn(p, warehouse) * p.unitCost
     }
     return {
       all: activeProducts.length,
@@ -188,7 +207,7 @@ export function Inventory() {
       drafts: draftProducts.length,
       value,
     }
-  }, [activeProducts, draftProducts])
+  }, [activeProducts, draftProducts, warehouse])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -221,13 +240,13 @@ export function Inventory() {
     })
   }, [tab, activeProducts, draftProducts, category, typeFilter, query, sortKey, sortDir, lastPublishedId])
 
-  const scaledTotal =
-    tab === 'all' && warehouse === 'All' && category === 'All categories' && typeFilter === 'All types' && !query.trim()
-      ? 1218 + filtered.length
-      : filtered.length
-  const totalSkusDisplay = warehouse === 'All' ? 1218 + counts.all : counts.all
-  const lowStockDisplay = warehouse === 'All' ? 8 + counts.low : counts.low
-  const valueDisplay = warehouse === 'All' ? 2_005_000_000 + counts.value : counts.value
+  // Every count is derived from the catalog itself (data.length), never a hand-written total.
+  const scaledTotal = filtered.length
+  const totalSkusDisplay = counts.all
+  const lowStockDisplay = counts.low
+  const valueDisplay = counts.value
+  // Last week is a frozen per-warehouse snapshot, independent of products added this session.
+  const lastWeek = lastWeekFor(warehouse)
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const pageRows = useMemo(
@@ -299,11 +318,11 @@ export function Inventory() {
       { key: 'all', label: 'All products', count: totalSkusDisplay },
       { key: 'low', label: 'Low stock', count: lowStockDisplay },
       { key: 'out', label: 'Out of stock', count: counts.out },
-      { key: 'overstock', label: 'Overstock', count: warehouse === 'All' ? 23 + counts.over : counts.over },
+      { key: 'overstock', label: 'Overstock', count: counts.over },
     ]
     if (counts.drafts > 0) base.push({ key: 'drafts', label: 'Drafts', count: counts.drafts })
     return base
-  }, [counts, totalSkusDisplay, lowStockDisplay, warehouse])
+  }, [counts, totalSkusDisplay, lowStockDisplay])
 
   return (
     <>
@@ -313,8 +332,8 @@ export function Inventory() {
         title="Inventory"
         description={
           warehouse === 'All'
-            ? 'Live stock across 5 warehouses · synced 2 min ago'
-            : `Stock in ${warehouse} Warehouse · synced 2 min ago`
+            ? `Live stock across 5 warehouses · ${synced}`
+            : `Stock in ${warehouse} Warehouse · ${synced}`
         }
         actions={
           <>
@@ -418,7 +437,7 @@ export function Inventory() {
                   </>
                 }
               />
-              <div className="grid w-full max-w-[920px] grid-cols-3 gap-3">
+              <div className="grid w-full max-w-[920px] grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
                   {
                     icon: invIcons.invCsvIcon,
@@ -463,14 +482,15 @@ export function Inventory() {
             exit={{ opacity: 0 }}
             className="flex flex-col gap-6"
           >
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <KpiSparkCard
                 index={0}
                 title="Total SKUs"
                 subtitle="Active products"
                 value={fmt(totalSkusDisplay)}
-                trend="up"
-                lastWeek={fmt(Math.max(1, totalSkusDisplay - 47))}
+                trend={trendOf(totalSkusDisplay, lastWeek.total)}
+                lastWeek={fmt(lastWeek.total)}
+                ratio={lastWeek.total ? totalSkusDisplay / lastWeek.total : 1}
                 tone="brand"
                 onClick={() => changeTab('all')}
               />
@@ -478,10 +498,11 @@ export function Inventory() {
                 index={1}
                 title="Stock value"
                 subtitle="This week"
-                value={(valueDisplay / 1_000_000_000).toFixed(2)}
-                unit="B"
-                trend="up"
-                lastWeek={formatCompactIdr(Math.round(valueDisplay * 0.931))}
+                value={formatCompactIdr(valueDisplay).replace(/[BMK]$/, '')}
+                unit={formatCompactIdr(valueDisplay).match(/[BMK]$/)?.[0]}
+                trend={trendOf(Math.round(valueDisplay), Math.round(lastWeek.value))}
+                lastWeek={formatCompactIdr(Math.round(lastWeek.value))}
+                ratio={lastWeek.value ? valueDisplay / lastWeek.value : 1}
                 tone="purple"
                 onClick={() => {
                   setSortKey('unitCost')
@@ -493,8 +514,10 @@ export function Inventory() {
                 title="Low stock"
                 subtitle="Below reorder point"
                 value={fmt(lowStockDisplay)}
-                trend="down"
-                lastWeek={fmt(lowStockDisplay + 4)}
+                trend={trendOf(lowStockDisplay, lastWeek.low)}
+                higherIsBetter={false}
+                lastWeek={fmt(lastWeek.low)}
+                ratio={lastWeek.low ? lowStockDisplay / lastWeek.low : 1}
                 tone="warn"
                 onClick={() => changeTab('low')}
               />
@@ -503,8 +526,10 @@ export function Inventory() {
                 title="Out of stock"
                 subtitle="Needs action"
                 value={fmt(counts.out)}
-                trend="up"
-                lastWeek={fmt(Math.max(0, counts.out - 1))}
+                trend={trendOf(counts.out, lastWeek.out)}
+                higherIsBetter={false}
+                lastWeek={fmt(lastWeek.out)}
+                ratio={lastWeek.out ? counts.out / lastWeek.out : 1}
                 tone="err"
                 onClick={() => changeTab('out')}
               />
@@ -515,7 +540,7 @@ export function Inventory() {
                 <TabPills value={tab} onChange={changeTab} tabs={tabsList} />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <FilterBar>
                 <CountPill number={fmt(scaledTotal)} unit="Items" />
                 <SearchBar
                   value={query}
@@ -588,11 +613,14 @@ export function Inventory() {
                     />
                   </button>
                 </div>
-              </div>
+              </FilterBar>
             </div>
 
             {layoutMode === 'list' ? (
-              <div className="flex flex-col overflow-hidden rounded-3xl bg-surface px-6 py-4">
+              <div className="flex flex-col overflow-hidden rounded-3xl bg-surface px-3 py-4 sm:px-6">
+                {/* Wide table scrolls sideways on small screens instead of squashing columns. */}
+                <div className="overflow-x-auto">
+                <div className="min-w-[1260px] xl:min-w-[1080px]">
                 <div className="flex items-center">
                   <div className="flex h-12 w-14 shrink-0 items-center justify-center">
                     <TableCheckbox
@@ -723,6 +751,9 @@ export function Inventory() {
                   )}
                 </div>
 
+                </div>
+                </div>
+
                 <Pagination
                   page={safePage}
                   totalPages={totalPages}
@@ -755,7 +786,7 @@ export function Inventory() {
               </div>
             ) : (
               <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {pageRows.map((p) => {
                     const st = inventoryStatusOf(p)
                     return (

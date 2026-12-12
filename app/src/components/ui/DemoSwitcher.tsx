@@ -16,9 +16,11 @@ export function DemoSwitcher<T extends string = DemoView>({
   options?: readonly T[]
   layoutId?: string
 }) {
+  // Dev-only tool for previewing Figma states; never shipped to production builds.
+  if (!import.meta.env.DEV) return null
   return (
     <motion.div
-      className="fixed bottom-6 left-6 z-40 flex items-center gap-1 rounded-full bg-surface/90 p-1 shadow-lg backdrop-blur"
+      className="fixed bottom-20 left-3 z-40 md:bottom-6 md:left-6 flex items-center gap-1 rounded-full bg-surface/90 p-1 shadow-lg backdrop-blur"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 0.55, y: 0 }}
       whileHover={{ opacity: 1 }}

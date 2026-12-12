@@ -7,7 +7,7 @@ import { KpiValue } from '../../components/ui/KpiValue'
 import { Card } from '../../components/ui/Card'
 import { DemoSwitcher, type DemoView } from '../../components/ui/DemoSwitcher'
 import { AlertBanner, EmptyState } from '../../components/ui/Feedback'
-import { CountPill, FilterPill, SearchBar, TabPills } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, TabPills, FilterBar } from '../../components/ui/Pills'
 import { SegmentedBar } from '../../components/ui/Stock'
 import { Pagination, TableCheckbox } from '../../components/ui/Table'
 import type { TransferRecord, TransferStatus } from '../../data/transfers'
@@ -19,6 +19,7 @@ import { useStore } from '../../state/store'
 import { ReceiveTransferModal } from './ReceiveTransferModal'
 import { TransferBoard } from './TransferBoard'
 import { TransferStatusBadge } from './TransferStatusBadge'
+import { rd } from '../../lib/dates'
 
 type TabId = 'all' | 'draft' | 'picking' | 'in_transit' | 'receiving' | 'completed'
 type SortKey = 'ref' | 'items' | 'units'
@@ -84,15 +85,11 @@ export function Transfers() {
     }
   }, [transfers])
 
-  // Seed data holds a handful of transfers; the network-wide totals in Figma sit on top of them.
-  const display = {
-    all: counts.all + 29,
-    draft: counts.draft + 5,
-    picking: counts.picking + 6,
-    in_transit: counts.in_transit + 9,
-    receiving: counts.receiving + 2,
-    completed: counts.completed + 126,
-  }
+  // Every count is derived from the transfer list itself (no hand-written network totals).
+  const display = counts
+  const arrivingToday = transfers.filter(
+    (t) => t.status !== 'completed' && t.status !== 'cancelled' && t.eta.startsWith(rd(0)),
+  ).length
 
   const tabs = [
     { key: 'all' as const, label: 'All open', count: display.all },
@@ -107,7 +104,7 @@ export function Transfers() {
     const q = query.trim().toLowerCase()
     const base = transfers.filter((t) => {
       if (viewMode === 'list') {
-        if (tab === 'all' && t.status === 'completed') return false
+        if (tab === 'all' && (t.status === 'completed' || t.status === 'cancelled')) return false
         if (tab === 'draft' && t.status !== 'draft') return false
         if (tab === 'picking' && t.status !== 'picking') return false
         if (tab === 'in_transit' && t.status !== 'in_transit') return false
@@ -116,7 +113,7 @@ export function Transfers() {
       }
       if (fromFilter !== 'All' && t.fromWarehouse !== fromFilter) return false
       if (toFilter !== 'All' && t.toWarehouse !== toFilter) return false
-      if (viewMode === 'list' && etaFilter === 'Today' && !t.eta.startsWith('22 Oct')) return false
+      if (viewMode === 'list' && etaFilter === 'Today' && !t.eta.startsWith(`${rd(0)}`)) return false
       if (viewMode === 'board' && assigneeFilter !== 'Anyone' && t.assigneeName !== assigneeFilter) return false
       if (!q) return true
       return `${t.ref} ${t.fromWarehouse} ${t.toWarehouse} ${t.carrier} ${t.createdBy} ${t.lines
@@ -179,7 +176,7 @@ export function Transfers() {
         description={
           state === 'empty'
             ? 'No inter-warehouse transfers yet'
-            : `${display.all} open transfers · ${counts.receiving + 2} arriving today`
+            : `${display.all} open transfers · ${arrivingToday} arriving today`
         }
         actions={
           <>
@@ -303,9 +300,9 @@ export function Transfers() {
               subtitle="On the road now"
               value={String(display.in_transit)}
               trend="up"
-              pct={(30 / 48) * 100}
+              pct={display.all ? (display.in_transit / display.all) * 100 : 0}
               tone="info"
-              note={`${(inTransitUnits + 1040).toLocaleString('en-US')} units · 6 trucks`}
+              note={`${inTransitUnits.toLocaleString('en-US')} units · ${display.in_transit} trucks`}
               onClick={() => {
                 setView('list')
                 setTab('in_transit')
@@ -316,7 +313,7 @@ export function Transfers() {
               index={1}
               title="Arriving today"
               subtitle="Scheduled at docks"
-              value={String(counts.receiving + 2)}
+              value={String(arrivingToday)}
               pct={34}
               tone="purple"
               note="Next: TR-0182 at 14:00"
@@ -326,9 +323,10 @@ export function Transfers() {
               index={2}
               title="Delayed"
               subtitle="Past ETA"
-              value={String(delayedTransfers.length + 1)}
+              value={String(delayedTransfers.length)}
               trend="down"
-              pct={((delayedTransfers.length + 1) * 3 / 48) * 100}
+              higherIsBetter={false}
+              pct={display.all ? (delayedTransfers.length / display.all) * 100 : 0}
               tone="err"
               note="Avg. 6h late"
               noteClass="text-err-text"
@@ -366,9 +364,9 @@ export function Transfers() {
             </div>
           )}
 
-          <section className="flex flex-wrap items-center gap-2">
+          <FilterBar>
             <CountPill
-              number={String(!query && fromFilter === 'All' && toFilter === 'All' && etaFilter === 'This week' ? (viewMode === 'board' ? display.all : display[tab]) : filtered.length)}
+              number={String(filtered.length)}
               unit="Transfers"
             />
             <SearchBar
@@ -379,7 +377,7 @@ export function Transfers() {
               }}
               placeholder="Search transfer, SKU or reference…"
               tone="surface"
-              className="min-w-[240px] flex-1"
+              className="w-full"
             />
             <FilterPill
               label="From"
@@ -434,7 +432,7 @@ export function Transfers() {
                 </div>
               </>
             )}
-          </section>
+          </FilterBar>
 
           {selectedIds.size > 0 && viewMode === 'list' && (
             <motion.div
@@ -467,7 +465,7 @@ export function Transfers() {
                 picking: String(display.picking),
                 in_transit: String(display.in_transit),
                 receiving: String(display.receiving),
-                completed: `${counts.completed + 6} today`,
+                completed: String(display.completed),
               }}
               highlightedId={lastPublishedId}
               onMoveStatus={(tr, nextStatus: TransferStatus) => {
@@ -647,6 +645,7 @@ function TrKpiCard({
   value,
   unit,
   trend,
+  higherIsBetter = true,
   pct,
   tone,
   note,
@@ -659,6 +658,7 @@ function TrKpiCard({
   value: string
   unit?: string
   trend?: 'up' | 'down'
+  higherIsBetter?: boolean
   pct: number
   tone: 'info' | 'purple' | 'err' | 'ok'
   note: string
@@ -689,7 +689,7 @@ function TrKpiCard({
           <img src={invIcons.kpiIconbtnArrow} alt="" className="size-8" />
         </motion.button>
       </div>
-      <KpiValue value={value} unit={unit} trend={trend} />
+      <KpiValue value={value} unit={unit} trend={trend} higherIsBetter={higherIsBetter} />
       <SegmentedBar pct={pct} segments={48} heightClass="h-8" tone={tone} />
       <p className={`t-sm whitespace-nowrap ${noteClass}`}>{note}</p>
     </motion.div>

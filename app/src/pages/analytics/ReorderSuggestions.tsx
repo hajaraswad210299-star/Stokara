@@ -5,9 +5,10 @@ import { HeaderAction, PageHeader } from '../../components/layout/PageHeader'
 import { Button } from '../../components/ui/Button'
 import { NumberStepper } from '../../components/ui/Form'
 import { FormActionBar } from '../../components/ui/FormActionBar'
-import { CountPill, FilterPill, SearchBar } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, FilterBar } from '../../components/ui/Pills'
 import { HeaderCell, TableCheckbox } from '../../components/ui/Table'
 import { formatCompactIdr } from '../../data/inventory'
+import { idrLabel } from '../../data/metrics'
 import { icons } from '../../lib/assets'
 import { easeSoft, fadeUp, stagger } from '../../lib/motion'
 import { p6Icons } from '../../lib/phase6Assets'
@@ -60,6 +61,10 @@ export function ReorderSuggestions() {
     () => selectedItems.reduce((s, i) => s + i.suggestedQty * i.unitCost, 0),
     [selectedItems],
   )
+  const suggestedTotal = useMemo(
+    () => reorderSuggestions.reduce((s, i) => s + i.suggestedQty * i.unitCost, 0),
+    [reorderSuggestions],
+  )
   const selectedUnits = useMemo(
     () => selectedItems.reduce((s, i) => s + i.suggestedQty, 0),
     [selectedItems],
@@ -89,7 +94,7 @@ export function ReorderSuggestions() {
         sectionTo="/analytics"
         sectionIcon={p6Icons.analyticsSection}
         title="Reorder suggestions"
-        description={`${reorderSuggestions.length + 6} products below reorder point · IDR 61.8M suggested`}
+        description={`${reorderSuggestions.length} products below reorder point · ${idrLabel(suggestedTotal)} suggested`}
         actions={
           <HeaderAction>
             <Button
@@ -105,11 +110,11 @@ export function ReorderSuggestions() {
         }
       />
 
-      <AnalyticsModuleTabs reorderCount={reorderSuggestions.length + 6} />
+      <AnalyticsModuleTabs reorderCount={reorderSuggestions.length} />
 
       <motion.div variants={stagger(0.06, 0.04)} initial="hidden" animate="show" className="flex flex-col gap-4">
-        <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-2">
-          <CountPill number={String(filtered.length + 6)} unit="Suggestions" />
+        <FilterBar variants={fadeUp}>
+          <CountPill number={String(filtered.length)} unit="Suggestions" />
           <SearchBar
             value={query}
             onChange={setQuery}
@@ -125,7 +130,7 @@ export function ReorderSuggestions() {
             tone="dark"
             onChange={setUrgencyFilter}
           />
-        </motion.div>
+        </FilterBar>
 
         <motion.div variants={fadeUp} className="overflow-hidden rounded-3xl bg-surface px-6 py-4 transition-shadow duration-300 hover:shadow-[0_12px_32px_0_rgb(18_22_20/0.06)]">
           <div className="overflow-x-auto">
@@ -261,6 +266,7 @@ export function ReorderSuggestions() {
       </motion.div>
 
       <FormActionBar
+        stackOnMobile
         stepLabel={`${selectedItems.length} selected · ${supplierCount} ${supplierCount === 1 ? 'supplier' : 'suppliers'}`}
         autosave={`${formatCompactIdr(selectedTotal)} · ${selectedUnits} units`}
         actions={
@@ -269,6 +275,7 @@ export function ReorderSuggestions() {
  variant="ghost"
  size="L"
  disabled={selectedItems.length === 0}
+ className="max-sm:px-4"
  onClick={() => {
                 const ids = selectedItems.map((i) => i.id)
                 removeReorderItems(ids)
@@ -282,6 +289,7 @@ export function ReorderSuggestions() {
  variant="soft"
  size="L"
  disabled={selectedItems.length === 0}
+ className="max-sm:px-4"
  onClick={() => {
                 const ids = selectedItems.map((i) => i.id)
                 removeReorderItems(ids)
@@ -289,7 +297,7 @@ export function ReorderSuggestions() {
                 showToast({ message: `Snoozed ${ids.length} suggestions for 7 days` })
               }}
             >
-              Snooze 7 days
+              Snooze<span className="max-sm:hidden"> 7 days</span>
             </Button>
             <Button
  variant="accent"

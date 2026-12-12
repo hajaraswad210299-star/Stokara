@@ -16,13 +16,14 @@ import { useStore } from '../../state/store'
 import { ApprovePOModal } from './ApprovePOModal'
 import { ReceiveGoodsDrawer } from './ReceiveGoodsDrawer'
 import { RejectPOModal } from './RejectPOModal'
+import { rd } from '../../lib/dates'
 
 type StepState = 'done' | 'active' | 'idle' | 'error'
 
 function trackerSteps(status: POStatus, dates: Record<string, string | undefined>) {
   if (status === 'rejected') {
     return [
-      { label: 'Created', meta: dates.created ?? '22 Oct, 10:14', state: 'done' as StepState, icon: poIcons.fileTextDark },
+      { label: 'Created', meta: dates.created ?? `${rd(0)}, 10:14`, state: 'done' as StepState, icon: poIcons.fileTextDark },
       { label: 'Rejected', meta: dates.rejected ?? 'Claire N.', state: 'error' as StepState, icon: poIcons.closeErr },
       { label: 'Sent to supplier', meta: '—', state: 'idle' as StepState, icon: poIcons.letterGray },
       { label: 'Partially received', meta: '—', state: 'idle' as StepState, icon: poIcons.importLimeCircle },
@@ -32,9 +33,9 @@ function trackerSteps(status: POStatus, dates: Record<string, string | undefined
   }
   if (status === 'cancelled') {
     return [
-      { label: 'Created', meta: dates.created ?? '5 Oct, 13:22', state: 'done' as StepState, icon: poIcons.fileTextDark },
-      { label: 'Approved', meta: dates.approved ?? '5 Oct, 15:00', state: 'done' as StepState, icon: poIcons.shieldCheckGreen },
-      { label: 'Sent to supplier', meta: dates.sent ?? '5 Oct, 15:02', state: 'done' as StepState, icon: poIcons.letterLime },
+      { label: 'Created', meta: dates.created ?? `${rd(-17)}, 13:22`, state: 'done' as StepState, icon: poIcons.fileTextDark },
+      { label: 'Approved', meta: dates.approved ?? `${rd(-17)}, 15:00`, state: 'done' as StepState, icon: poIcons.shieldCheckGreen },
+      { label: 'Sent to supplier', meta: dates.sent ?? `${rd(-17)}, 15:02`, state: 'done' as StepState, icon: poIcons.letterLime },
       { label: 'Cancelled', meta: dates.cancelled ?? 'Claire N.', state: 'error' as StepState, icon: poIcons.closeErr },
       { label: 'Received', meta: '—', state: 'idle' as StepState, icon: poIcons.checkDark },
       { label: 'Closed', meta: '—', state: 'idle' as StepState, icon: poIcons.lockGray },
@@ -430,7 +431,8 @@ export function PurchaseOrderDetail() {
       {/* 6-Step Horizontal Status Tracker */}
       <motion.div variants={fadeUp} initial="hidden" animate="show">
         <Card>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          {/* One row on every screen; scrolls sideways when it doesn't fit. */}
+          <div className="no-scrollbar -mx-1 flex gap-4 overflow-x-auto px-1">
             {steps.map((s, idx) => {
               const circleCls =
                 s.state === 'done'
@@ -448,7 +450,7 @@ export function PurchaseOrderDetail() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ ...springSoft, delay: idx * 0.045 }}
-                  className="flex flex-col gap-2.5"
+                  className="flex min-w-[168px] flex-1 flex-col gap-2.5"
                 >
                   <div className="flex items-center gap-2">
                     <motion.span
@@ -474,7 +476,7 @@ export function PurchaseOrderDetail() {
                       />
                     )}
                   </div>
-                  <div>
+                  <div className="whitespace-nowrap">
                     <p className={`t-md ${s.state === 'idle' ? 'text-ink-3' : 'font-medium text-ink'}`}>{s.label}</p>
                     <p className="t-sm text-ink-3">{s.meta}</p>
                   </div>

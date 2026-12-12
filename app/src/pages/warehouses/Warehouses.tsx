@@ -6,7 +6,7 @@ import { Button, IconButton } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { DemoSwitcher, type DemoView } from '../../components/ui/DemoSwitcher'
 import { AlertBanner, EmptyState } from '../../components/ui/Feedback'
-import { CountPill, FilterPill, SearchBar } from '../../components/ui/Pills'
+import { CountPill, FilterPill, SearchBar, FilterBar } from '../../components/ui/Pills'
 import { KpiValue } from '../../components/ui/KpiValue'
 import { SegmentedBar } from '../../components/ui/Stock'
 import { Tag } from '../../components/ui/Tag'
@@ -311,7 +311,7 @@ export function Warehouses() {
             </Card>
           </section>
 
-          <section className="flex flex-wrap items-center gap-2">
+          <FilterBar>
             <CountPill number={String(filtered.length)} unit={filtered.length === 1 ? 'Warehouse' : 'Warehouses'} />
             <SearchBar
               value={query}
@@ -319,7 +319,7 @@ export function Warehouses() {
               placeholder="Search warehouse, city or code…"
               tone="surface"
               shortcut
-              className="min-w-[240px] flex-1"
+              className="w-full"
             />
             <FilterPill
               label="Region"
@@ -373,7 +373,7 @@ export function Warehouses() {
                 />
               </button>
             </div>
-          </section>
+          </FilterBar>
 
           {viewMode === 'map' ? (
             <Card className="gap-4">

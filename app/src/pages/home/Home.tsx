@@ -6,7 +6,8 @@ import { Button } from '../../components/ui/Button'
 import { DemoSwitcher } from '../../components/ui/DemoSwitcher'
 import { AlertBanner } from '../../components/ui/Feedback'
 import { FilterPill } from '../../components/ui/Pills'
-import { periods, statusOf, user, warehouses, type WarehouseKey } from '../../data/mock'
+import { lastWeekFor, scopeProducts, summarizeInventory, unitsOnHand } from '../../data/metrics'
+import { periods, warehouses, type WarehouseKey } from '../../data/mock'
 import { icons } from '../../lib/assets'
 import { useStore } from '../../state/store'
 import { useUI } from '../../state/ui'
@@ -15,12 +16,14 @@ import { HomeEmpty } from './HomeEmpty'
 import { Insights } from './Insights'
 import { LowStockPanel } from './LowStockPanel'
 import { RecentActivity } from './RecentActivity'
+import { useCurrentUser } from '../../state/auth'
 
 type View = 'default' | 'empty' | 'error'
 const views: View[] = ['default', 'empty', 'error']
 
 export function Home() {
   const navigate = useNavigate()
+  const user = useCurrentUser()
   const [params, setParams] = useSearchParams()
   const view = (views.includes(params.get('state') as View) ? params.get('state') : 'default') as View
   const setView = (v: View) => setParams(v === 'default' ? {} : { state: v }, { replace: true })
@@ -35,12 +38,12 @@ export function Home() {
   const wh = warehouses.find((w) => w.key === warehouse)!
   const empty = view === 'empty'
 
-  const scopedProducts = products.filter(
-    (p) => p.status === 'active' && (warehouse === 'All' || p.warehouse === warehouse),
-  )
-  const outCount = scopedProducts.filter((p) => statusOf(p) === 'out').length
-  const belowRopCount = scopedProducts.filter((p) => p.onHand > 0 && p.onHand < p.rop).length
-  const reorderNeededCount = outCount + belowRopCount
+  // Same source and scoping as the Inventory page, so Home and Inventory always show the same counts.
+  const scopedProducts = scopeProducts(products, warehouse)
+  const summary = summarizeInventory(scopedProducts, warehouse)
+  const lastWeek = lastWeekFor(warehouse)
+  const outCount = summary.out
+  const belowRopCount = summary.low
   const firstReorderedId = [...reordered][0]
 
   const doExport = () => {
@@ -118,12 +121,12 @@ export function Home() {
             key="empty"
             onImported={() => {
               setView('default')
-              showToast({ message: '1,248 products imported from CSV' })
+              showToast({ message: `${summarizeInventory(products).total} products imported from CSV` })
             }}
           />
         ) : (
           <motion.div key="content" className="flex flex-col gap-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <HeroChart share={wh.share} seed={wh.seed} belowReorderCount={reorderNeededCount} />
+            <HeroChart share={wh.share} seed={wh.seed} summary={summary} lastWeek={lastWeek} unitsOnHand={unitsOnHand(scopedProducts, warehouse)} />
             <Insights outCount={outCount} belowRopCount={belowRopCount} warehouseScope={warehouse} />
             <div className="flex flex-col items-stretch gap-4 lg:flex-row">
               <LowStockPanel onOpenProduct={openAdjust} warehouseFilter={warehouse} />

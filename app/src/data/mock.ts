@@ -1,6 +1,10 @@
 import { icons } from '../lib/assets'
+import { initialTeamMembers } from './phase6'
+import { TODAY, addDays, monthAxis, monthToDate, quarterLabel, rd } from '../lib/dates'
 
-export const user = { name: 'Claire Nakamura', first: 'Claire', initials: 'CN', role: 'Warehouse manager' }
+/** Default demo account. Name, email and role come from the same team record shown in Settings › Users & roles. */
+const me = initialTeamMembers.find((m) => m.id === 'u-1')!
+export const user = { name: me.name, first: me.name.split(' ')[0], initials: 'CN', role: me.role as string, email: me.email }
 
 export type WarehouseKey = 'All' | 'Jakarta' | 'Surabaya' | 'Semarang' | 'Bandung' | 'Medan'
 
@@ -14,7 +18,7 @@ export const warehouses: { key: WarehouseKey; share: number; seed: number }[] = 
   { key: 'Medan', share: 0.11, seed: 5 },
 ]
 
-export const periods = ['1 Oct – 20 Oct 2026', 'Last 7 days', 'Last 30 days', 'Q3 2026', 'Year to date']
+export const periods = [monthToDate(), 'Last 7 days', 'Last 30 days', quarterLabel(), 'Year to date']
 
 export const kpis = {
   stockValue: 2.48e9,
@@ -42,7 +46,8 @@ export const barHeights = [
   104, 138, 172, 96, 130,
 ]
 
-export const axisMonths = ['Jan ’26', 'Feb ’26', 'Mar ’26', 'Apr ’26', 'May ’26', 'Jun ’26', 'Jul ’26', 'Aug ’26', 'Sep ’26', 'Oct ’26']
+/** Ten months ending with the current month. */
+export const axisMonths = monthAxis(10)
 
 /** Range presets → width of the brush selection (fraction of the timeline). */
 export const ranges = [
@@ -78,7 +83,7 @@ export const lowStock: Product[] = [
   { id: 'p5', name: 'Pallet Wrap Cutter', sku: 'SKU-PW-CT-009', warehouse: 'Bandung', zone: 'Zone D-01', unit: 'pcs', onHand: 6, max: 96, rop: 24, suggest: 120 },
 ]
 
-export const statusOf = (p: Product): StockStatus => (p.onHand <= 0 ? 'out' : p.onHand < p.rop ? 'low' : 'in')
+export const statusOf = (p: Product): StockStatus => (p.onHand <= 0 ? 'out' : p.onHand <= p.rop ? 'low' : 'in')
 
 export type ActivityKind = 'inbound' | 'transfer' | 'outbound' | 'count' | 'return'
 export type Activity = {
@@ -114,13 +119,16 @@ export const movements = [
 ]
 
 export const pendingPOs = [
-  { id: 'PO-0418', supplier: 'PT Sinar Logistik', items: 6, total: 'IDR 18.4M', eta: '24 Oct' },
-  { id: 'PO-0421', supplier: 'CV Kemasan Prima', items: 3, total: 'IDR 7.9M', eta: '27 Oct' },
-  { id: 'PO-0423', supplier: 'PT Alat Gudang', items: 2, total: 'IDR 12.1M', eta: '30 Oct' },
+  { id: 'PO-0418', supplier: 'PT Sinar Logistik', items: 6, total: 'IDR 18.4M', eta: `${rd(2)}` },
+  { id: 'PO-0421', supplier: 'CV Kemasan Prima', items: 3, total: 'IDR 7.9M', eta: `${rd(5)}` },
+  { id: 'PO-0423', supplier: 'PT Alat Gudang', items: 2, total: 'IDR 12.1M', eta: `${rd(8)}` },
 ]
 
 export const insights = {
-  alerts: { out: 3, below: 6, expiring: 27, ticks: ['Oct 14', '15', '16', '17', '18', '19', '20'] },
+  alerts: { out: 3, below: 6, expiring: 27, ticks: Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(TODAY, i - 6)
+      return i === 0 ? `${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}` : String(d.getDate())
+    }) },
   flow: { inbound: 4820, inboundPct: 55, outbound: 3960, outboundPct: 45 },
   capacity: { pct: 68, highest: 'Semarang 92%', lowest: 'Bandung 28%' },
   reorder: { count: 9, urgent: 3, coverage: 84 },
@@ -131,16 +139,16 @@ export const transferDetail = {
   status: 'In transit',
   from: 'Semarang',
   to: 'Surabaya',
-  summary: '128 units · 12 items · ETA 22 Oct, 14:00',
+  summary: `128 units · 12 items · ETA ${rd(0)}, 14:00`,
   stages: [
-    { label: 'Requested', when: '20 Oct · 08:12', icon: icons.stageClipboard, done: true },
-    { label: 'Shipped', when: '20 Oct · 09:10', icon: icons.stageDelivery, done: true },
-    { label: 'Arriving', when: '22 Oct · 14:00', icon: icons.stageHome, done: false },
+    { label: 'Requested', when: `${rd(-2)} · 08:12`, icon: icons.stageClipboard, done: true },
+    { label: 'Shipped', when: `${rd(-2)} · 09:10`, icon: icons.stageDelivery, done: true },
+    { label: 'Arriving', when: `${rd(0)} · 14:00`, icon: icons.stageHome, done: false },
   ],
   feed: [
-    { id: 'f1', initials: 'BS', name: 'Budi Santoso', when: '20 Oct, 09:10', text: 'Loaded 12 pallets, truck B 9123 KD departed Semarang.', liked: true, tint: true },
-    { id: 'f2', initials: 'DK', name: 'Dewi Kartika', when: '20 Oct, 14:22', text: '2 cartons of carton box flagged as damaged at checkpoint.', liked: false, tint: false },
-    { id: 'f3', initials: 'RA', name: 'Rina Anggraini', when: '21 Oct, 08:05', text: 'Receiving team at Surabaya is ready. Bin A-03 reserved.', liked: true, tint: false },
+    { id: 'f1', initials: 'BS', name: 'Budi Santoso', when: `${rd(-2)}, 09:10`, text: 'Loaded 12 pallets, truck B 9123 KD departed Semarang.', liked: true, tint: true },
+    { id: 'f2', initials: 'DK', name: 'Dewi Kartika', when: `${rd(-2)}, 14:22`, text: '2 cartons of carton box flagged as damaged at checkpoint.', liked: false, tint: false },
+    { id: 'f3', initials: 'RA', name: 'Rina Anggraini', when: `${rd(-1)}, 08:05`, text: 'Receiving team at Surabaya is ready. Bin A-03 reserved.', liked: true, tint: false },
   ],
   documents: [
     { id: 'd1', name: 'Delivery note DN-0182.pdf', meta: '240 KB · Budi Santoso' },

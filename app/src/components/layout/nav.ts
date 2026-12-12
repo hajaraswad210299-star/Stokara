@@ -27,3 +27,24 @@ export const navItems = [
 ] as const
 
 export const extraRoutes = [{ path: '/settings', label: 'Settings', phase: 6 }] as const
+
+const subTitles: Record<string, string> = {
+  '/inventory/new': 'Add product',
+  '/transfers/new': 'New transfer',
+  '/purchase-orders/new': 'New purchase order',
+  '/analytics/forecast': 'Demand forecast',
+  '/analytics/reorder': 'Reorder suggestions',
+  '/reports/stock-valuation': 'Stock valuation',
+}
+
+/** Per-route document title, e.g. "Inventory · Stokara". */
+export function titleForPath(pathname: string): string {
+  const all = [...navItems, ...extraRoutes]
+  const section = pathname === '/' ? navItems[0] : all.find((n) => n.path !== '/' && pathname.startsWith(n.path))
+  if (!section) return 'Page not found · Stokara'
+  const sub = subTitles[pathname]
+  if (sub) return `${sub} · ${section.label} · Stokara`
+  const isDetail = pathname !== section.path && pathname !== '/'
+  const label = section.path === '/' ? 'Inventory Overview' : section.label
+  return isDetail ? `${label} detail · Stokara` : `${label} · Stokara`
+}

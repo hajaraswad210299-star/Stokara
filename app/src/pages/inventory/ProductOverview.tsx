@@ -1,3 +1,4 @@
+import { monthNames, weekAxis } from '../../lib/dates'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Button, IconButton } from '../../components/ui/Button'
@@ -116,7 +117,7 @@ export function ProductAside({
   ]
 
   return (
-    <aside className="flex w-[432px] shrink-0 flex-col gap-4 overflow-hidden rounded-3xl bg-surface p-4">
+    <aside className="flex w-full shrink-0 flex-col lg:w-[432px] gap-4 overflow-hidden rounded-3xl bg-surface p-4">
       <div className="relative flex h-[280px] items-center justify-center overflow-hidden rounded-2xl bg-canvas">
         <AnimatePresence mode="popLayout" initial={false}>
           {photo ? (
@@ -229,9 +230,9 @@ export function ProductAside({
 
 type Horizon = '12W' | '6M' | '1Y'
 const AXIS: Record<Horizon, string[]> = {
-  '12W': ['W31', 'W32', 'W33', 'W34', 'W35', 'W36', 'W37', 'W38', 'W39', 'W40', 'W41', 'W42'],
-  '6M': ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
-  '1Y': ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+  '12W': weekAxis(-11, 12),
+  '6M': monthNames(6),
+  '1Y': monthNames(12),
 }
 const TICK_H = [24, 80, 48, 104, 72, 40, 96, 64, 32, 88, 56]
 /** Plot is 880 wide in Figma; positions below are expressed against that. */
